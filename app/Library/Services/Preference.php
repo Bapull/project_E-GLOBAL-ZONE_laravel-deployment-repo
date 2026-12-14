@@ -2,7 +2,7 @@
 
 namespace App\Library\Services;
 
-use App\Setting;
+use App\Models\Setting;
 
 class Preference
 {

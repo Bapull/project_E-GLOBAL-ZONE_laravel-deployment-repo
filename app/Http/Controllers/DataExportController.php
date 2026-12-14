@@ -2,27 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use App\Department;
-use App\Reservation;
-use App\Schedule;
-use App\Section;
-use App\Student_foreigner;
-use App\Student_korean;
-use App\Work_student_foreigner;
-use Box\Spout\Common\Exception\SpoutException;
+use App\Models\Department;
+use App\Models\Reservation;
+use App\Models\Schedule;
+use App\Models\Section;
+use App\Models\Student_foreigner;
+use App\Models\Student_korean;
+use App\Models\Work_student_foreigner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Common\Exception\OpenSpoutException;
 use Rap2hpoutre\FastExcel\FastExcel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DataExportController extends Controller
 {
     private function get_download_error(): JsonResponse
     {
         $message = Config::get('constants.kor.data_export.failure');
+
         return self::response_json_error($message);
+    }
+
+    // 프론트엔드가 filename 값을 그대로 읽으므로, 옛 응답과 동일한 Content-Disposition 을 사용한다.
+    private function download_xlsx(FastExcel $excel, string $name, ?callable $callback = null): BinaryFileResponse
+    {
+        $file_path = sys_get_temp_dir().'/'.uniqid('export_', true).'.xlsx';
+
+        $excel->export($file_path, $callback);
+
+        return response()->file($file_path, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.basename($name).'"',
+        ])->deleteFileAfterSend();
     }
 
     public function export_dept(Request $request)
@@ -39,12 +54,12 @@ class DataExportController extends Controller
         $name = Config::get('constants.kor.data_export.dept');
 
         try {
-            return (new FastExcel($departments))->download($name, function ($departments) {
+            return $this->download_xlsx(new FastExcel($departments), $name, function ($departments) {
                 return [
                     '계열/학과 이름' => $departments->dept_name,
                 ];
             });
-        } catch (SpoutException $e) {
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -79,8 +94,8 @@ class DataExportController extends Controller
         $name = Config::get('constants.kor.data_export.std_kor');
 
         try {
-            return (new FastExcel($std_kor_list))->download($name);
-        } catch (SpoutException $e) {
+            return $this->download_xlsx(new FastExcel($std_kor_list), $name);
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -105,7 +120,7 @@ class DataExportController extends Controller
             'std_for_mail as 카카오톡 ID',
             'std_for_zoom_id as ZOOM ID',
             'std_for_num_of_delay_permission as 예약 승인 지연 횟수',
-            'std_for_num_of_delay_input as 결과 입력 지연 횟수'
+            'std_for_num_of_delay_input as 결과 입력 지연 횟수',
         ];
 
         $std_for_list = Student_foreigner::select($select_column)
@@ -117,8 +132,8 @@ class DataExportController extends Controller
         $name = Config::get('constants.kor.data_export.std_for');
 
         try {
-            return (new FastExcel($std_for_list))->download($name);
-        } catch (SpoutException $e) {
+            return $this->download_xlsx(new FastExcel($std_for_list), $name);
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -143,7 +158,7 @@ class DataExportController extends Controller
             'std_for_mail as 카카오톡 ID',
             'std_for_zoom_id as ZOOM ID',
             'std_for_num_of_delay_permission as 예약 승인 지연 횟수',
-            'std_for_num_of_delay_input as 결과 입력 지연 횟수'
+            'std_for_num_of_delay_input as 결과 입력 지연 횟수',
         ];
 
         $work_std_for_list = Work_student_foreigner::select($select_column)
@@ -153,11 +168,11 @@ class DataExportController extends Controller
             ->where('work_sect', $sect_id['sect_id'])
             ->get();
 
-        $name = $sect_id['sect_name'] . " " . Config::get('constants.kor.data_export.work_std_for');
+        $name = $sect_id['sect_name'].' '.Config::get('constants.kor.data_export.work_std_for');
 
         try {
-            return (new FastExcel($work_std_for_list))->download($name);
-        } catch (SpoutException $e) {
+            return $this->download_xlsx(new FastExcel($work_std_for_list), $name);
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -175,7 +190,7 @@ class DataExportController extends Controller
         $rules = [
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'is_offline' => 'sometimes|boolean'
+            'is_offline' => 'sometimes|boolean',
         ];
 
         $validated_result = self::request_validator(
@@ -203,7 +218,7 @@ class DataExportController extends Controller
             'sch_type as 스케줄 유형',
             'sch_location as 장소',
             DB::raw("(CASE WHEN sch_state_of_result_input = 1 THEN '완료' ELSE '미완료' END) AS '결과 입력 여부'"),
-            DB::raw("(CASE WHEN sch_state_of_permission = 1 THEN '승인' ELSE '미승인' END) AS '관리자 승인 여부'")
+            DB::raw("(CASE WHEN sch_state_of_permission = 1 THEN '승인' ELSE '미승인' END) AS '관리자 승인 여부'"),
         ];
 
         $sch_list_query = Schedule::select($select_column)
@@ -219,11 +234,11 @@ class DataExportController extends Controller
 
         $sch_list = $sch_list_query->get();
 
-        $name = date("[Y년 m월 d일", strtotime($start_date)) . " - " . date("m월 d일] ", strtotime($end_date)) . Config::get('constants.kor.data_export.sch');
+        $name = date('[Y년 m월 d일', strtotime($start_date)).' - '.date('m월 d일] ', strtotime($end_date)).Config::get('constants.kor.data_export.sch');
 
         try {
-            return (new FastExcel($sch_list))->download($name);
-        } catch (SpoutException $e) {
+            return $this->download_xlsx(new FastExcel($sch_list), $name);
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -270,7 +285,7 @@ class DataExportController extends Controller
             'std_kor_id as 참가 학생 학번',
             'std_kor_name as 참가 학생 이름',
             DB::raw("(CASE WHEN res_state_of_permission = 1 THEN '승인' ELSE '미승인' END) AS '예약 승인 여부'"),
-            DB::raw("(CASE WHEN res_state_of_attendance = 1 THEN '출석' ELSE '미참석' END) AS '출석 여부'")
+            DB::raw("(CASE WHEN res_state_of_attendance = 1 THEN '출석' ELSE '미참석' END) AS '출석 여부'"),
         ];
 
         $res_list = Reservation::select($select_column)
@@ -285,12 +300,11 @@ class DataExportController extends Controller
             ->orderBy('sch_start_date')
             ->get();
 
-
-        $name = date("[Y년 m월 d일", strtotime($start_date)) . " - " . date("m월 d일] ", strtotime($end_date)) . Config::get('constants.kor.data_export.res');
+        $name = date('[Y년 m월 d일', strtotime($start_date)).' - '.date('m월 d일] ', strtotime($end_date)).Config::get('constants.kor.data_export.res');
 
         try {
-            return (new FastExcel($res_list))->download($name);
-        } catch (SpoutException $e) {
+            return $this->download_xlsx(new FastExcel($res_list), $name);
+        } catch (OpenSpoutException $e) {
             return $this->get_download_error();
         }
     }
@@ -307,17 +321,17 @@ class DataExportController extends Controller
 
         $sect_name = $sect_id['sect_name'];
         $file_name = "{$sect_name}.zip";
-        $dir_name = str_replace(" ", "\ ", $sect_name);
+        $dir_name = str_replace(' ', "\ ", $sect_name);
         $zip_info = [
-            "dir" => "../storage/app/public",
-            "create_file_name" => "{$dir_name}.zip",
-            "target" => "./{$dir_name}/*"
+            'dir' => '../storage/app/public',
+            'create_file_name' => "{$dir_name}.zip",
+            'target' => "./{$dir_name}/*",
         ];
 
         $command = "cd {$zip_info['dir']} && zip {$zip_info['create_file_name']} {$zip_info['target']}";
         exec($command, $output, $return_var);
 
-        $storage = Storage::disk("zip");
+        $storage = Storage::disk('zip');
         $is_file_exists = $storage->exists($file_name);
 
         if ($is_file_exists) {

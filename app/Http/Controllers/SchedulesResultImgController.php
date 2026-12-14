@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Schedule;
-use App\SchedulesResultImg;
-use App\Section;
+use App\Models\Schedule;
+use App\Models\SchedulesResultImg;
+use App\Models\Section;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Storage;
 
 class SchedulesResultImgController extends Controller
 {
@@ -17,7 +18,7 @@ class SchedulesResultImgController extends Controller
 
     public function __construct()
     {
-        $this->resultImage = new SchedulesResultImg();
+        $this->resultImage = new SchedulesResultImg;
     }
 
     public function set_img(
@@ -37,14 +38,14 @@ class SchedulesResultImgController extends Controller
         Schedule $schedule,
         object $start_img_file,
         object $end_img_file,
-        String $language
+        string $language
     ): JsonResponse {
         // 파일 이름 규칙 정의.
         $sch_id = $schedule['sch_id'];
         $std_for_id = $schedule['sch_std_for'];
         $file_name_start = date("Ymd-{$std_for_id}-Hi_\S", strtotime($schedule['sch_start_date']));
         $file_name_end = date("Ymd-{$std_for_id}-Hi_\E", strtotime($schedule['sch_end_date']));
-        $sect_name = Section::find($schedule['sch_sect'])['sect_name'];
+        $sect_name = Section::find($schedule['sch_sect'])['sect_name'] ?? '';
 
         // 로컬 스토리지에 이미지 파일 저장 -> 경로 반환 -> DB 에 이미지 파일 경로 저장
         try {
@@ -56,11 +57,9 @@ class SchedulesResultImgController extends Controller
         } catch (QueryException $queryException) {
             switch ($queryException->getCode()) {
                 case 23000:
-                    return
-                        self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'), 202);
+                    return self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'), 202);
                 default:
-                    return
-                        self::response_json(self::custom_msg($language, 'reservation.for_input_result.failure'), 422);
+                    return self::response_json(self::custom_msg($language, 'reservation.for_input_result.failure'), 422);
             }
         }
 
@@ -68,13 +67,11 @@ class SchedulesResultImgController extends Controller
         $schedule->update(['sch_state_of_result_input' => true]);
         // -->>
 
-        return
-            self::response_json(self::custom_msg($language, 'reservation.for_input_result.success'), 201);
+        return self::response_json(self::custom_msg($language, 'reservation.for_input_result.success'), 201);
     }
 
     /**
      * 이미지 파일 불러오기
-     * @param Request $request
      */
     public function index_result_img(Request $request, SchedulesResultImg $sch_id): JsonResponse
     {
@@ -87,10 +84,10 @@ class SchedulesResultImgController extends Controller
         // -->>
 
         try {
-            $img_data = (object) array(
+            $img_data = (object) [
                 'start_img' => $this->resultImage->get_base64_img($sch_id['start_img_url']),
                 'end_img' => $this->resultImage->get_base64_img($sch_id['end_img_url']),
-            );
+            ];
         } catch (Exception $e) {
             return self::response_json_error(Config::get('constants.kor.result_img.index.failure'));
         }

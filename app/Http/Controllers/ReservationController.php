@@ -3,31 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Library\Services\Preference;
-use App\Reservation;
-use App\Schedule;
-use App\Section;
+use App\Models\Reservation;
+use App\Models\Schedule;
+use App\Models\Section;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 
 class ReservationController extends Controller
 {
     private $schedule;
+
     private $reservation;
 
     public function __construct()
     {
-        $this->schedule = new Schedule();
-        $this->reservation = new Reservation();
+        $this->schedule = new Schedule;
+        $this->reservation = new Reservation;
     }
 
     /**
      * 한국인학생 - 내 예약 일정 삭제
      *
-     * @param Reservation $res_id
-     * @return JsonResponse
      * @throws Exception
      */
     public function std_kor_destroy_res(Request $request, Reservation $res_id, Preference $preference_instance): JsonResponse
@@ -38,9 +37,9 @@ class ReservationController extends Controller
 
         $is_unauthenticated = $res_id['res_std_kor'] != $std_kor_id;
 
-        if ($is_unauthenticated)
-            return
-                self::response_json_error(Config::get('constants.kor.reservation.destroy.failure'));
+        if ($is_unauthenticated) {
+            return self::response_json_error(Config::get('constants.kor.reservation.destroy.failure'));
+        }
 
         // <<-- 환경변수 설정
         $setting_value = $preference_instance->getPreference();
@@ -50,11 +49,11 @@ class ReservationController extends Controller
         $schedule = $res_id->schedule;
 
         // <<-- 예약 취소 일자 비교
-        $current_date_string = date("Y-m-d", time());
-        $cancellable_date_string = date("Y-m-d", strtotime($schedule['sch_start_date']));
+        $current_date_string = date('Y-m-d', time());
+        $cancellable_date_string = date('Y-m-d', strtotime($schedule['sch_start_date']));
 
-        $current_date = strtotime($current_date_string . "-{$res_start_period} day");
-        $cancellable_date = strtotime($cancellable_date_string . "-{$res_start_period} day");
+        $current_date = strtotime($current_date_string."-{$res_start_period} day");
+        $cancellable_date = strtotime($cancellable_date_string."-{$res_start_period} day");
 
         $is_cancellable_date = $cancellable_date >= $current_date ? true : false;
         // -->>
@@ -66,10 +65,8 @@ class ReservationController extends Controller
          * 2) 종료된 예약인 경우
          * 3) 예약 취소 일자를 넘긴 경우
          */
-
-        if (!$is_cancellable_date) {
-            return
-                self::response_json_error(Config::get('constants.kor.reservation.destroy.over_date'));
+        if (! $is_cancellable_date) {
+            return self::response_json_error(Config::get('constants.kor.reservation.destroy.over_date'));
         } else {
             $res_id->delete();
 
@@ -79,9 +76,6 @@ class ReservationController extends Controller
 
     /**
      * 유학생 - 해당 스케줄 신청 학생 명단 조회
-     *
-     * @param Schedule $sch_id
-     * @return JsonResponse
      */
     public function std_for_show_res_by_id(
         Schedule $sch_id,
@@ -92,11 +86,11 @@ class ReservationController extends Controller
         $std_for_id = $sch_id['sch_std_for'];
 
         // <<-- 스케줄에 대한 예약 학생 명단 조회
-        $res_std_kor_data = $this->schedule->get_sch_res_std_kor_list($sch_id, 'sch_std_for', (int)$std_for_id);
+        $res_std_kor_data = $this->schedule->get_sch_res_std_kor_list($sch_id, 'sch_std_for', (int) $std_for_id);
 
         $is_exist_sch_res = $res_std_kor_data->count();
 
-        if (!$is_exist_sch_res) {
+        if (! $is_exist_sch_res) {
             return self::response_json(self::custom_msg($language, 'reservation.for_show_kor_list.failure'), 202);
         }
 
@@ -105,10 +99,6 @@ class ReservationController extends Controller
 
     /**
      * 유학생 - 해당 스케줄 신청 학생 명단 승인
-     *
-     * @param Request $request
-     * @param Schedule $sch_id
-     * @return JsonResponse
      */
     public function std_for_update_res_permission(
         Request $request,
@@ -120,7 +110,7 @@ class ReservationController extends Controller
             'permission_std_kor_id_list' => 'nullable|array',
             'permission_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999',
             'not_permission_std_kor_id_list' => 'nullable|array',
-            'not_permission_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999'
+            'not_permission_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999',
         ];
 
         // <<-- Request 유효성 검사
@@ -136,8 +126,8 @@ class ReservationController extends Controller
         // -->>
 
         // <<-- 승인, 미승인 학생 업데이트
-        $permission_std_kor_id_list = $request->input('permission_std_kor_id_list');
-        $not_permission_std_kor_id_list = $request->input('not_permission_std_kor_id_list');
+        $permission_std_kor_id_list = $request->input('permission_std_kor_id_list') ?? [];
+        $not_permission_std_kor_id_list = $request->input('not_permission_std_kor_id_list') ?? [];
 
         $this->reservation->update_std_kor_res(
             $sch_id,
@@ -147,13 +137,14 @@ class ReservationController extends Controller
         );
 
         // 승인 -> 미승인 변경은 관리자만 가능.
-        if ($request->input('guard') == "admin")
+        if ($request->input('guard') == 'admin') {
             $this->reservation->update_std_kor_res(
                 $sch_id,
                 $not_permission_std_kor_id_list,
                 'res_state_of_permission',
                 false
             );
+        }
         // -->>
 
         return self::response_json(
@@ -164,10 +155,6 @@ class ReservationController extends Controller
 
     /**
      * 유학생 - 해당 스케줄 출석 결과 입력
-     *
-     * @param Request $request
-     * @param Schedule $sch_id
-     * @return JsonResponse
      */
     public function std_for_input_sch_result(
         Request $request,
@@ -179,16 +166,14 @@ class ReservationController extends Controller
         $sch_state_of_result_input = $sch_id['sch_state_of_result_input'];
 
         if ($sch_state_of_result_input) {
-            return
-                self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'), 202);
+            return self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'), 202);
         }
         // -->>
 
         // <<-- 스케줄에 대한 예약 존재 여부 확인
         $is_sch_no_res = $this->schedule->get_sch_res_std_kor_list($sch_id) === null;
         if ($is_sch_no_res) {
-            return
-                self::response_json(self::custom_msg($language, 'reservation.for_index.failure'), 202);
+            return self::response_json(self::custom_msg($language, 'reservation.for_index.failure'), 202);
         }
         // -->>
 
@@ -198,7 +183,7 @@ class ReservationController extends Controller
             'attendance_std_kor_id_list' => 'nullable|array',
             'attendance_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999',
             'absent_std_kor_id_list' => 'nullable|array',
-            'absent_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999'
+            'absent_std_kor_id_list.*' => 'integer|distinct|min:1000000|max:9999999',
         ];
 
         // <<-- Request 유효성 검사
@@ -214,7 +199,7 @@ class ReservationController extends Controller
         // -->>
 
         // <<-- 출석, 결석 학생 업데이트
-        if (!empty($attendance_std_kor_id_list = $request->input('attendance_std_kor_id_list'))) {
+        if (! empty($attendance_std_kor_id_list = $request->input('attendance_std_kor_id_list'))) {
             $this->reservation->update_std_kor_res(
                 $sch_id,
                 $attendance_std_kor_id_list,
@@ -223,7 +208,7 @@ class ReservationController extends Controller
             );
         }
 
-        if (!empty($absent_std_kor_id_list = $request->input('absent_std_kor_id_list'))) {
+        if (! empty($absent_std_kor_id_list = $request->input('absent_std_kor_id_list'))) {
             $this->reservation->update_std_kor_res(
                 $sch_id,
                 $absent_std_kor_id_list,
@@ -248,10 +233,6 @@ class ReservationController extends Controller
     /**
      * 한국인학생 - 예약 신청
      * /api/korean/reservation/{$sch_id}
-     *
-     * @param Request $request
-     * @param Schedule $sch_id
-     * @return JsonResponse
      */
     public function std_kor_store_res(
         Request $request,
@@ -263,9 +244,8 @@ class ReservationController extends Controller
         // <<-- 신청한 스케줄이 예약 신청 가능한지 확인(시작, 마감일 기준)
         $is_res_possibility = $this->schedule->check_res_possibility($sch_id);
 
-        if (!$is_res_possibility) {
-            return
-                self::response_json(Config::get('constants.kor.reservation.kor_store.failure'), 202);
+        if (! $is_res_possibility) {
+            return self::response_json(Config::get('constants.kor.reservation.kor_store.failure'), 202);
         }
         // -->>
 
@@ -276,8 +256,7 @@ class ReservationController extends Controller
         $is_over_max_std_once = $std_kor_res_count >= $setting_value->max_std_once;
 
         if ($is_over_max_std_once) {
-            return
-                self::response_json(Config::get('constants.kor.reservation.kor_store.over_people'), 202);
+            return self::response_json(Config::get('constants.kor.reservation.kor_store.over_people'), 202);
         }
         // -->>
 
@@ -289,8 +268,7 @@ class ReservationController extends Controller
 
         foreach ($std_kor_res as $res) {
             if (strtotime($res['sch_start_date']) == $res_start_time) {
-                return
-                    self::response_json(Config::get('constants.kor.reservation.kor_store.same_time'), 202);
+                return self::response_json(Config::get('constants.kor.reservation.kor_store.same_time'), 202);
             }
         }
 
@@ -299,8 +277,7 @@ class ReservationController extends Controller
         $is_over_max_res_per_day = $count_of_reservation >= $setting_value->max_res_per_day;
 
         if ($is_over_max_res_per_day) {
-            return
-                self::response_json(Config::get('constants.kor.reservation.kor_store.over_count'), 202);
+            return self::response_json(Config::get('constants.kor.reservation.kor_store.over_count'), 202);
         }
         // -->>
 
@@ -310,34 +287,33 @@ class ReservationController extends Controller
             $std_kor_id
         );
 
-        if ($is_already_res) return self::response_json(Config::get('constants.kor.reservation.kor_store.duplicate'), 202);
+        if ($is_already_res) {
+            return self::response_json(Config::get('constants.kor.reservation.kor_store.duplicate'), 202);
+        }
         // -->>
 
         // <<-- 예약 정보 저장
         $res_data = [
             'res_sch' => $sch_id['sch_id'],
-            'res_std_kor' => $std_kor_id
+            'res_std_kor' => $std_kor_id,
         ];
         $created_res = $this->reservation->store_std_kor_res($res_data);
         // -->>
 
         $schedule_date = strtotime($sch_id['sch_start_date']);
-        $schedule_date = date("Y-m-d", $schedule_date);
+        $schedule_date = date('Y-m-d', $schedule_date);
 
-        return self::response_json($schedule_date . Config::get('constants.kor.reservation.kor_store.success'), 201, $created_res);
+        return self::response_json($schedule_date.Config::get('constants.kor.reservation.kor_store.success'), 201, $created_res);
     }
 
     /**
      * 한국인학생 - 해당 일자에 대한 예약 조회 ( 미사용 )
      * api/korean/reservation
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function std_kor_show_res_by_date(Request $request): JsonResponse
     {
         $rules = [
-            'search_date' => 'required|date'
+            'search_date' => 'required|date',
         ];
 
         // <<-- Request 유효성 검사
@@ -362,9 +338,6 @@ class ReservationController extends Controller
 
     /**
      * 한국인학생 - 해당 날짜 기준 진행중인 예약 조회
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function std_kor_show_res_prgrs(Request $request): JsonResponse
     {
@@ -389,22 +362,22 @@ class ReservationController extends Controller
             ->orderBy('res_count', 'DESC')
             ->get();
 
-        $msg = $sect_id['sect_name'] . Config::get('constants.kor.reservation.kor_show_rank.success');
+        $msg = $sect_id['sect_name'].Config::get('constants.kor.reservation.kor_show_rank.success');
         $search_data = $sect_by_reservations->where('res_std_kor', $std_kor_id);
 
         $has_no_reservation = $search_data->count() == 0;
 
-        if ($has_no_reservation)
+        if ($has_no_reservation) {
             return response()->json([
                 'message' => $msg,
                 'data' => 0,
             ], 200);
+        }
 
         $number_of_student = $sect_by_reservations->count();
         $number_of_rank_by_sect = $search_data->keys()->first() + 1;
 
-        $rank_by_percent_formula = (int)($number_of_rank_by_sect / $number_of_student * 100);
-
+        $rank_by_percent_formula = (int) ($number_of_rank_by_sect / $number_of_student * 100);
 
         return response()->json([
             'message' => $msg,
@@ -414,9 +387,6 @@ class ReservationController extends Controller
 
     /**
      * 한국인학생 - 학기별 미팅 목록 결과 조회
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function std_kor_show_res_by_sect(Request $request): JsonResponse
     {
@@ -453,10 +423,6 @@ class ReservationController extends Controller
 
     /**
      * 관리자 - 해당 스케줄 학생 추가.
-     *
-     * @param Schedule $sch_id
-     * @param Request $request
-     * @return JsonResponse
      */
     public function add_kor_schedule_by_admin(
         Request $request,
@@ -465,7 +431,7 @@ class ReservationController extends Controller
         // <<-- Request 유효성 검사
         $rules = [
             'std_kor_id' => 'required|integer|distinct|min:1000000|max:9999999',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -488,30 +454,28 @@ class ReservationController extends Controller
             $std_kor_id
         );
 
-        if ($is_already_res) return self::response_json(Config::get('constants.kor.reservation.admin_add_kor.duplicate'), 202);
+        if ($is_already_res) {
+            return self::response_json(Config::get('constants.kor.reservation.admin_add_kor.duplicate'), 202);
+        }
         // -->>
 
         // 예약 정보 저장
         $res_data = [
             'res_sch' => $schedule_id,
             'res_std_kor' => $std_kor_id,
-            'res_state_of_permission' => true
+            'res_state_of_permission' => true,
         ];
 
         $created_res = $this->reservation->store_std_kor_res($res_data);
 
         $schedule_date = strtotime($sch_id['sch_start_date']);
-        $schedule_date = date("Y-m-d", $schedule_date);
+        $schedule_date = date('Y-m-d', $schedule_date);
 
-        return self::response_json($schedule_date . Config::get('constants.kor.reservation.admin_add_kor.success'), 201, $created_res);
+        return self::response_json($schedule_date.Config::get('constants.kor.reservation.admin_add_kor.success'), 201, $created_res);
     }
 
     /**
      * 관리자 - 해당 스케줄 학생 삭제.
-     *
-     * @param Reservation $res_id
-     * @param Request $request
-     * @return JsonResponse
      */
     public function destroy_kor_reservation_by_admin(
         Request $request,

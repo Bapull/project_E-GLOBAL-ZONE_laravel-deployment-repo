@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Setting;
-use App\Restricted_student_korean;
-use App\Student_foreigner;
-use App\Student_korean;
+use App\Models\Restricted_student_korean;
+use App\Models\Setting;
+use App\Models\Student_foreigner;
+use App\Models\Student_korean;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Validator;
 
 class SettingController extends Controller
 {
@@ -16,13 +17,13 @@ class SettingController extends Controller
 
     public function __construct()
     {
-        $this->restrict = new Restricted_student_korean();
+        $this->restrict = new Restricted_student_korean;
     }
 
     /**
      * 등록된 환경변수 조회
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -34,8 +35,7 @@ class SettingController extends Controller
     /**
      * 환경변수 저장
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
@@ -50,7 +50,7 @@ class SettingController extends Controller
             'max_absent' => 'required|integer|min:1',
             'once_limit_period' => 'required|integer|min:1',
             'result_input_deadline' => 'required|integer|min:1',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ]);
 
         if ($validator->fails()) {
@@ -78,7 +78,7 @@ class SettingController extends Controller
     {
         $rules = [
             'factory_reset' => 'required|bool',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -94,7 +94,7 @@ class SettingController extends Controller
         // <<--유학생 정보 초기화
         Student_foreigner::query()->update([
             'std_for_num_of_delay_permission' => 0,
-            'std_for_num_of_delay_input' => 0
+            'std_for_num_of_delay_input' => 0,
         ]);
         // -->>
 
@@ -102,7 +102,7 @@ class SettingController extends Controller
 
         $std_kor_reset_colums = [
             'std_kor_num_of_absent' => 0,
-            'std_kor_state_of_restriction' => 0
+            'std_kor_state_of_restriction' => 0,
         ];
 
         if ($factory_reset_mode) {
@@ -117,7 +117,7 @@ class SettingController extends Controller
                 $restricted_info = $this->restrict->get_korean_restricted_info($std_kor['std_kor_id']);
 
                 $restricted_info->update([
-                    'restrict_end_date' => now()
+                    'restrict_end_date' => now(),
                 ]);
             }
 

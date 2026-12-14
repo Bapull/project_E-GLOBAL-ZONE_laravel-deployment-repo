@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Admin;
+use App\Models\Student_foreigner;
+
 return [
 
     /*
@@ -15,7 +18,7 @@ return [
 
     'defaults' => [
         'guard' => 'foreigner',
-        'passwords' => 'users',
+        'passwords' => 'foreigners',
     ],
 
     /*
@@ -67,11 +70,11 @@ return [
     'providers' => [
         'admins' => [
             'driver' => 'eloquent',
-            'model' => App\Admin::class,
+            'model' => Admin::class,
         ],
         'foreigners' => [
             'driver' => 'eloquent',
-            'model' => App\Student_foreigner::class,
+            'model' => Student_foreigner::class,
         ],
     ],
 
@@ -97,6 +100,20 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Initial Passwords
+    |--------------------------------------------------------------------------
+    |
+    | 관리자 / 외국인 학생 계정 생성 시 사용하는 초기 비밀번호 (환경변수)
+    |
+    */
+
+    'initial_password' => [
+        'admins' => env('ADMIN_INITIAL_PASSWORD'),
+        'foreigners' => env('FOREIGN_INITIAL_PASSWORD'),
     ],
 
 ];

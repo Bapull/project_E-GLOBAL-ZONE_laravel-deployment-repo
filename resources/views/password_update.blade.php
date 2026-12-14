@@ -133,27 +133,14 @@
 //$url = "/api/password/update?expire_time=" . "'{$expire_time}'";
 $url = "/api/password/update";
 
-$request_uri = explode("?", $_SERVER['REQUEST_URI'])[0];
+$request_uri = explode("?", request()->getRequestUri())[0];
 ?>
 
-@if (isset($_POST['provider']))
-    <?php
-    $is_password_update_success = $login_controller
-        ->update_password_url($_POST['provider'], $_POST['account'], $_POST['password'], $_POST['password_confirmation']);
-    //        ->update_password_url($_POST, $_POST['expire_time']);
-
-    $target_uri = $_POST['uri'];
-    $result_message = $is_password_update_success ?
-        '비밀번호 변경을 성공하였습니다.' :
-        '비밀번호 변경을 실패하였습니다.';
-    $append_message = '다시 로그인해주세요.';
-
-    echo "&nbsp;";
-    echo "
-            <script>
-                go_main_page(`{$result_message}\n{$append_message}`, '{$target_uri}')
-            </script>";
-    ?>
+@if (isset($alert_message, $target_uri))
+    &nbsp;
+    <script>
+        go_main_page(@js($alert_message), @js($target_uri));
+    </script>
 
 @elseif (
     isset($account, $provider, $name, $token) && (
@@ -162,7 +149,7 @@ $request_uri = explode("?", $_SERVER['REQUEST_URI'])[0];
     )
 )
     <?php
-    
+
         $request = [
             'account' => $account,
             'provider' => $provider,
@@ -202,7 +189,7 @@ $request_uri = explode("?", $_SERVER['REQUEST_URI'])[0];
                         <input type="password" name="password" placeholder="Password" required>
                         <input type="password" name="password_confirmation" placeholder="Password 확인"
                                required>
-                        <input type="hidden" name="uri" value="<?=$uri?>">
+                        <input type="hidden" name="uri" value="{{ $uri }}">
                         <p class="info"><span>숫자, 문자, 특수문자</span> 조합으로 <span>8자 이상</span> 반드시 입력해 주십시오.</p>
 
                         <button type="submit">비밀번호 변경</button>

@@ -2,47 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use App\Reservation;
-use App\Schedule;
-use App\Section;
-use App\Work_student_foreigner;
+use App\Models\Reservation;
+use App\Models\Schedule;
+use App\Models\Section;
+use App\Models\Work_student_foreigner;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 
 class SectionController extends Controller
 {
-    private const _SECTION_SEARCH_RES_SUCCESS = "등록된 학기 목록을 반환합니다.";
-    private const _SECTION_SEARCH_RES_FAILURE = "학기 조회에 실패하였습니다.";
+    private const _SECTION_SEARCH_RES_SUCCESS = '등록된 학기 목록을 반환합니다.';
 
-    private const _SECTION_STORE_RES_SUCCESS = "학기 등록에 성공하였습니다.";
-    private const _SECTION_STORE_RES_FAILURE = "학기 등록에 실패하였습니다.";
+    private const _SECTION_SEARCH_RES_FAILURE = '학기 조회에 실패하였습니다.';
 
-    private const _SECTION_UPDATE_RES_SUCCESS = "학기 정보 변경에 성공하였습니다.";
-    private const _SECTION_UPDATE_RES_FAILURE = "학기 정보 변경에 실패하였습니다.";
-    private const _SECTION_UPDATE_RES_FAILURE_OVER_DATE = "학기가 시작한 이후에는 시작날짜를 변경할 수 없습니다. 스케줄 및 예약관리 → 해당 날짜 → 해당 날짜 전체 스케줄 삭제 를 이용해주세요.";
+    private const _SECTION_STORE_RES_SUCCESS = '학기 등록에 성공하였습니다.';
 
-    private const _SECTION_DELETE_RES_SUCCESS = "학기 정보 삭제에 성공하였습니다.";
-    private const _SECTION_DELETE_RES_FAILURE = "학기 정보 삭제에 실패하였습니다.";
-    private const _SECTION_DELETE_RES_FAILURE_OVER_DATE = "해당 학기가 시작하여 삭제할 수 없습니다.";
+    private const _SECTION_STORE_RES_FAILURE = '학기 등록에 실패하였습니다.';
 
-    private const _SECTION_KOR_ATTENDANCED_RES_SUCCESS1 = "현재까지 참석한 학기 정보를 반환합니다.";
-    private const _SECTION_KOR_ATTENDANCED_RES_SUCCESS2 = "참석한 미팅이 없습니다.";
+    private const _SECTION_UPDATE_RES_SUCCESS = '학기 정보 변경에 성공하였습니다.';
+
+    private const _SECTION_UPDATE_RES_FAILURE = '학기 정보 변경에 실패하였습니다.';
+
+    private const _SECTION_UPDATE_RES_FAILURE_OVER_DATE = '학기가 시작한 이후에는 시작날짜를 변경할 수 없습니다. 스케줄 및 예약관리 → 해당 날짜 → 해당 날짜 전체 스케줄 삭제 를 이용해주세요.';
+
+    private const _SECTION_DELETE_RES_SUCCESS = '학기 정보 삭제에 성공하였습니다.';
+
+    private const _SECTION_DELETE_RES_FAILURE = '학기 정보 삭제에 실패하였습니다.';
+
+    private const _SECTION_DELETE_RES_FAILURE_OVER_DATE = '해당 학기가 시작하여 삭제할 수 없습니다.';
+
+    private const _SECTION_KOR_ATTENDANCED_RES_SUCCESS1 = '현재까지 참석한 학기 정보를 반환합니다.';
+
+    private const _SECTION_KOR_ATTENDANCED_RES_SUCCESS2 = '참석한 미팅이 없습니다.';
 
     /**
      * 년도별 등록된 전체 학기 목록 조회
      *
-     * @param Request $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index(Request $request): JsonResponse
     {
         $rules = [
             'year' => 'integer|distinct|min:2019|max:2999',
             'name' => 'string',
-            'sect_id' => 'integer'
+            'sect_id' => 'integer',
         ];
 
         $validated_result = self::request_validator(
@@ -55,12 +62,12 @@ class SectionController extends Controller
             return $validated_result;
         }
 
-        if (!empty($request->input('name'))) {
-            $section_data =  Section::where('sect_name', $request->input('name'))->get()->first();
-        } else if (!empty($request->input('sect_id'))) {
-            $section_data =  Section::find($request->input('sect_id'));
+        if (! empty($request->input('name'))) {
+            $section_data = Section::where('sect_name', $request->input('name'))->get()->first();
+        } elseif (! empty($request->input('sect_id'))) {
+            $section_data = Section::find($request->input('sect_id'));
         } else {
-            $section_data =  Section::whereYear('sect_start_date', $request->input('year'))->orderBy('sect_start_date', 'DESC')->get();
+            $section_data = Section::whereYear('sect_start_date', $request->input('year'))->orderBy('sect_start_date', 'DESC')->get();
             // 학기별 등록 유학생 학생 인원수 추가.
             foreach ($section_data as $section) {
                 $section['std_for_count'] = Work_student_foreigner::where('work_sect', $section->sect_id)->count();
@@ -73,7 +80,7 @@ class SectionController extends Controller
     /**
      * 한국인학생 - 참석한 학기 목록 조회
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function std_kor_attendanced_index(Request $request): JsonResponse
     {
@@ -90,8 +97,9 @@ class SectionController extends Controller
 
         $is_non_attendanced_data = $attendanced_section_data->count() == 0;
 
-        if ($is_non_attendanced_data)
+        if ($is_non_attendanced_data) {
             return self::response_json(Config::get('constants.kor.section.index_kor.failure'), 202);
+        }
 
         return self::response_json(Config::get('constants.kor.section.index_kor.success'), 200, $attendanced_section_data);
     }
@@ -99,8 +107,7 @@ class SectionController extends Controller
     /**
      * 학기 등록
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request): JsonResponse
     {
@@ -132,16 +139,15 @@ class SectionController extends Controller
     /**
      * 학기 수정
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $sect_id
-     * @return \Illuminate\Http\Response
+     * @param  int  $sect_id
+     * @return Response
      */
     public function update(Request $request, Section $sect_id): JsonResponse
     {
         $rules = [
             'sect_start_date' => 'required|date',
             'sect_end_date' => 'required|date|after_or_equal:sect_start_date',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -167,7 +173,7 @@ class SectionController extends Controller
         $old_sect_start_date = strtotime($sect_id['sect_start_date']);
         $new_sect_start_date = $request->input('sect_start_date');
 
-        $now_date = strtotime("Now");
+        $now_date = strtotime('Now');
         // dd($old_sect_start_date < $now_date, $old_sect_start_date < strtotime($new_sect_start_date));
         if (($old_sect_start_date < $now_date) && ($old_sect_start_date < strtotime($new_sect_start_date))) {
             return self::response_json_error(Config::get('constants.kor.section.update.over_date'));
@@ -175,7 +181,7 @@ class SectionController extends Controller
 
         if ($old_sect_end_date > $new_sect_end_date) {
             Schedule::where('sch_sect', $sect_id['sect_id'])
-                ->whereDate('sch_start_date', '>=', date("Y-m-d", strtotime($new_sect_end_date . "+1 day")))
+                ->whereDate('sch_start_date', '>=', date('Y-m-d', strtotime($new_sect_end_date.'+1 day')))
                 ->delete();
         }
 
@@ -190,8 +196,8 @@ class SectionController extends Controller
     /**
      * 학기 삭제
      *
-     * @param int $sect_id
-     * @return \Illuminate\Http\Response
+     * @param  int  $sect_id
+     * @return Response
      */
     public function destroy(Request $request, Section $sect_id): JsonResponse
     {
@@ -205,7 +211,7 @@ class SectionController extends Controller
 
         // 학기 시작 날짜 검사.
         $sect_start_date = strtotime($sect_id['sect_start_date']);
-        $now_date = strtotime("Now");
+        $now_date = strtotime('Now');
 
         if ($sect_start_date < $now_date) {
             return self::response_json_error(Config::get('constants.kor.section.destroy.over_date'));
@@ -213,6 +219,7 @@ class SectionController extends Controller
 
         try {
             $sect_id->delete();
+
             return self::response_json(Config::get('constants.kor.section.destroy.success'), 200);
         } catch (Exception $e) {
             return self::response_json(Config::get('constants.kor.section.destroy.failure'), 200);
@@ -236,11 +243,11 @@ class SectionController extends Controller
             ->orderBy('sch_start_date', 'DESC')
             ->get()->first();
 
-        $last_schedule_date = date("Y-m-d", strtotime($last_schedule['sch_start_date']));
+        $last_schedule_date = date('Y-m-d', strtotime($last_schedule['sch_start_date'] ?? ''));
 
         return response()->json([
             'message' => Config::get('constants.kor.section.index_date.success'),
-            'data' => $last_schedule_date
+            'data' => $last_schedule_date,
         ], 200);
     }
 
@@ -248,10 +255,10 @@ class SectionController extends Controller
         int $sect_id,
         string $sect_end_date
     ): bool {
-        return (empty(Section::where('sect_id', $sect_id)
+        return empty(Section::where('sect_id', $sect_id)
             ->where('sect_end_date', $sect_end_date)
             ->where('sect_end_date', '>=', now())
             ->where('sect_start_date', '<=', now())
-            ->first()));
+            ->first());
     }
 }

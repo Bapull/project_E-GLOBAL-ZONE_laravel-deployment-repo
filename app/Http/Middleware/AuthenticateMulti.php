@@ -13,8 +13,6 @@ class AuthenticateMulti
     /**
      * Handle an incoming request.
      *
-     * @param Request $request
-     * @param Closure $next
      * @return mixed
      */
     public function handle(Request $request, Closure $next)
@@ -35,9 +33,8 @@ class AuthenticateMulti
         $is_guard_checked = Auth::guard($request->input('guard'))->check();
 
         $err_msg = Config::get('constants.kor.login.log_in.illegal');
-        if (!$is_guard_checked) {
-            return
-                Controller::response_json($err_msg, 401);
+        if (! $is_guard_checked) {
+            return Controller::response_json($err_msg, 401);
         }
 
         return $next($request);

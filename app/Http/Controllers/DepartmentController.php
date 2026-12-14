@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Department;
+use App\Models\Department;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -13,13 +13,11 @@ class DepartmentController extends Controller
 
     public function __construct()
     {
-        $this->department = new Department();
+        $this->department = new Department;
     }
 
     /**
      * 등록된 계열 / 학과 목록 조회
-     *
-     * @return object
      */
     public function index(): object
     {
@@ -28,15 +26,12 @@ class DepartmentController extends Controller
 
     /**
      * 계열 / 학과 등록
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function store(Request $request): JsonResponse
     {
         $rules = [
             'dept_name' => 'required|string|unique:departments,dept_name',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -48,21 +43,18 @@ class DepartmentController extends Controller
         }
 
         $new_dept_name = $request->input('dept_name');
+
         return $this->department->store_department($new_dept_name);
     }
 
     /**
      * 계열 / 학과 이름 변경
-     *
-     * @param Request $request
-     * @param Department $dept_id
-     * @return JsonResponse
      */
     public function update(Request $request, Department $dept_id): JsonResponse
     {
         $rules = [
             'dept_name' => 'required|string|unique:departments,dept_name',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -74,14 +66,12 @@ class DepartmentController extends Controller
         }
 
         $update_dept_name = $request->input('dept_name');
+
         return $this->department->update_department($dept_id, $update_dept_name);
     }
 
     /**
      * 계열 / 학과 삭제
-     *
-     * @param Department $dept_id
-     * @return JsonResponse
      */
     public function destroy(Request $request, Department $dept_id): JsonResponse
     {

@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Config;
-use Socialite;
-use App\Student_korean;
-use App\Admin;
 use App\Model\Authenticator;
-use App\Student_foreigner;
+use App\Models\Admin;
+use App\Models\Student_foreigner;
+use App\Models\Student_korean;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
+use Laravel\Socialite\Facades\Socialite;
 
 class LoginController extends Controller
 {
@@ -18,39 +22,37 @@ class LoginController extends Controller
      * @var Authenticator
      */
     private $authenticator;
+
     private $initial_password;
 
     public function __construct(Authenticator $authenticator)
     {
         $this->authenticator = $authenticator;
         $this->initial_password = [
-            'admins' => env('ADMIN_INITIAL_PASSWORD'),
-            'foreigners' => env('FOREIGN_INITIAL_PASSWORD'),
+            'admins' => config('auth.initial_password.admins'),
+            'foreigners' => config('auth.initial_password.foreigners'),
         ];
     }
 
     /**
      * 로그인 시, 사용자 정보 인증
      *
-     * @param Request $request
-     * @param string $key
      * @return object|null
      */
     private function login_authenticator(
         Request $request,
         string $key
-    ): ?array
-    {
+    ): ?array {
         $credentials = array_values($request->only($key, 'password', 'provider'));
         $credentials[] = $key;
 
-        if (!$user = $this->authenticator->attempt(...$credentials)) {
+        if (! $user = $this->authenticator->attempt(...$credentials)) {
             return null;
         }
 
         $token = '';
         $is_login_init_password = $this->initial_password[$credentials[2]] === $credentials[1];
-        $token = $user->createToken(ucfirst($credentials[2]) . ' Token')->accessToken;
+        $token = $user->createToken(ucfirst($credentials[2]).' Token')->accessToken;
 
         return [
             'flag' => $is_login_init_password,
@@ -62,7 +64,6 @@ class LoginController extends Controller
     /**
      * 관리자 로그인
      *
-     * @param Request $request
      * @return JsonResponse
      */
     public function login_admin(Request $request): object
@@ -70,7 +71,7 @@ class LoginController extends Controller
         $rules = [
             'account' => 'required|string',
             'password' => 'required|string|min:8',
-            'provider' => 'required|string|in:admins'
+            'provider' => 'required|string|in:admins',
         ];
 
         $validated_result = self::request_validator(
@@ -85,13 +86,12 @@ class LoginController extends Controller
 
         // <<-- 로그인 실패 시
         if (empty($admin = $this->login_authenticator($request, 'account'))) {
-            return
-                self::response_json(Config::get('constants.kor.login.log_in.wrong_value'), 401);
+            return self::response_json(Config::get('constants.kor.login.log_in.wrong_value'), 401);
         }
         // -->>
 
         $provider = $request->input('provider');
-        $uri = "";
+        $uri = '';
 
         if ($provider === 'admins') {
             $uri = Config::get('constants.uri.admin');
@@ -106,38 +106,36 @@ class LoginController extends Controller
                 'account' => $admin['info']['account'],
                 'name' => $admin['info']['name'],
                 'token' => $admin['token'],
-                'uri' => $uri
+                'uri' => $uri,
             ];
+
             return view('password_update', $data);
         }
         // -->>
 
         // <<-- 로그인 성공 시
-        $message_template = $admin['info']['name'] . Config::get('constants.kor.login.log_in.success');
+        $message_template = $admin['info']['name'].Config::get('constants.kor.login.log_in.success');
 
-        return
-            self::response_json($message_template, 200, (object)$admin);
+        return self::response_json($message_template, 200, (object) $admin);
         // -->>
     }
 
     /**
      * 한국인 학생 로그인
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function login_std_kor(Request $request): JsonResponse
     {
         try {
             $header_token = $request->header('Authorization');
 
-            $std_kor_user = Socialite::driver('google')->userFromToken($header_token);
+            $std_kor_user = Socialite::driver('google')->userFromToken((string) $header_token);
 
             // 헤더에 토큰이 없는 경우
-            if (empty($header_token) || empty($std_kor_user))
+            if (empty($header_token) || empty($std_kor_user)) {
                 return response()->json([
                     'message' => Config::get('constants.kor.login.log_in.failure'),
                 ], 422);
+            }
 
             $check_email = explode('@', $std_kor_user['email'])[1];
             $is_not_g_suite_mail = strcmp($check_email, 'g.yju.ac.kr');
@@ -151,7 +149,7 @@ class LoginController extends Controller
                     'message' => Config::get('constants.kor.login.log_in.no_g_suite'),
                 ], 422);
             } // 회원가입을 하지 않은 경우
-            else if (empty($std_kor_info)) {
+            elseif (empty($std_kor_info)) {
                 return response()->json([
                     'message' => Config::get('constants.kor.login.log_in.no_access'),
                 ], 202);
@@ -161,20 +159,20 @@ class LoginController extends Controller
             $is_kor_state_of_restricted = $std_kor_info['std_kor_state_of_restriction'];
 
             // 관리자 승인을 받지 않은 경우
-            if (!$is_kor_state_of_permission) {
+            if (! $is_kor_state_of_permission) {
                 return response()->json([
                     'message' => Config::get('constants.kor.login.log_in.no_permission'),
                 ], 203);
             } // 이용 제한 학생인 경우
-            else if ($is_kor_state_of_restricted) {
+            elseif ($is_kor_state_of_restricted) {
                 return response()->json([
                     'message' => Config::get('constants.kor.login.log_in.has_restrict'),
                 ], 203);
             } // 회원인 경우 로그인 성공과 함께 회원정보 전달
             else {
                 return response()->json([
-                    'message' => $std_kor_info['std_kor_name'] . Config::get('constants.kor.login.log_in.success'),
-                    'data' => $std_kor_info
+                    'message' => $std_kor_info['std_kor_name'].Config::get('constants.kor.login.log_in.success'),
+                    'data' => $std_kor_info,
                 ], 200);
             }
         } catch (Exception $e) {
@@ -188,7 +186,6 @@ class LoginController extends Controller
     /**
      * 외국인 유학생 로그인
      *
-     * @param Request $request
      * @return JsonResponse
      */
     public function login_std_for(Request $request): object
@@ -198,7 +195,7 @@ class LoginController extends Controller
         $rules = [
             'std_for_id' => 'required|string',
             'password' => 'required|string|min:8',
-            'provider' => 'required|string|in:foreigners'
+            'provider' => 'required|string|in:foreigners',
         ];
 
         $validated_result = self::request_validator(
@@ -213,13 +210,12 @@ class LoginController extends Controller
 
         // <<-- 로그인 실패 시
         if (empty($foreigner = $this->login_authenticator($request, 'std_for_id'))) {
-            return
-                self::response_json(self::custom_msg($language, 'login.log_in.wrong_value'), 401);
+            return self::response_json(self::custom_msg($language, 'login.log_in.wrong_value'), 401);
         }
         // -->>
 
         $provider = $request->input('provider');
-        $uri = "";
+        $uri = '';
 
         if ($provider === 'admins') {
             $uri = Config::get('constants.uri.admin');
@@ -234,25 +230,22 @@ class LoginController extends Controller
                 'account' => $foreigner['info']['std_for_id'],
                 'name' => $foreigner['info']['std_for_name'],
                 'token' => $foreigner['token'],
-                'uri' => $uri
+                'uri' => $uri,
             ];
+
             return view('password_update', $data);
         }
         // -->>
 
         // <<-- 로그인 성공 시
-        $message_template = $foreigner['info']['std_for_name'] . self::custom_msg($language, 'login.log_in.success');
+        $message_template = $foreigner['info']['std_for_name'].self::custom_msg($language, 'login.log_in.success');
 
-        return
-            self::response_json($message_template, 200, (object)$foreigner);
+        return self::response_json($message_template, 200, (object) $foreigner);
         // -->>
     }
 
     /**
      * 관리자, 유학생 로그아웃
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function logout(Request $request): JsonResponse
     {
@@ -260,96 +253,142 @@ class LoginController extends Controller
 
         $this->request_user_data($request, false)->token()->revoke();
 
-        return
-            self::response_json(self::custom_msg($language, 'login.log_out.success'), 200);
+        return self::response_json(self::custom_msg($language, 'login.log_out.success'), 200);
     }
 
     public function request_user_data(
         Request $request,
         bool $is_response_json = true
-    )
-    {
+    ) {
         $user_data = $request->user($request->input('guard'));
 
-        if (!$is_response_json) {
+        if (! $is_response_json) {
             return $user_data;
         }
 
-        return
-            self::response_json("", 200, $user_data);
+        return self::response_json('', 200, $user_data);
     }
 
     public function remeber_token(
         array $request
-    )
-    {
+    ) {
         $provider = $request['provider'];
         $users = [
-            'admins' => new Admin(),
-            'foreigners' => new Student_foreigner()
+            'admins' => new Admin,
+            'foreigners' => new Student_foreigner,
         ];
 
         return $users[$provider]->set_user_info($request);
     }
 
-    public function update_password_url(
+    /**
+     * 초기 비밀번호 사용자의 비밀번호 변경 (POST /api/password/update)
+     *
+     * 전달된 Passport 토큰의 소유자가 변경 대상 계정과 일치할 때만 변경한다.
+     */
+    public function update_password_url(Request $request): View
+    {
+        // provider 가 없는 요청은 잘못된 접근 화면을 출력한다.
+        if (! $request->has('provider')) {
+            return view('password_update');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'provider' => 'required|string|in:admins,foreigners',
+            'account' => 'required|string',
+            'password' => 'required|string',
+            'password_confirmation' => 'required|string|same:password',
+            'token' => 'required|string',
+        ]);
+
+        $provider = $request->input('provider');
+        $is_password_update_success = ! $validator->fails() && $this->update_password_by_token(
+            $request,
+            $provider,
+            $request->input('account'),
+            $request->input('password'),
+            $request->input('token')
+        );
+
+        $target_uri = ($provider === 'admins' ? Config::get('constants.uri.admin') : Config::get('constants.uri.main')) ?: '/';
+        $result_message = $is_password_update_success ?
+            '비밀번호 변경을 성공하였습니다.' :
+            '비밀번호 변경을 실패하였습니다.';
+        $append_message = '다시 로그인해주세요.';
+
+        return view('password_update', [
+            'alert_message' => $result_message."\n".$append_message,
+            'target_uri' => $target_uri,
+        ]);
+    }
+
+    /**
+     * 토큰(Bearer)으로 사용자를 확인하고, 토큰 소유자가 대상 계정일 때만 비밀번호를 변경
+     */
+    private function update_password_by_token(
+        Request $request,
         string $provider,
         string $account,
         string $password,
-        string $password_confirmation
-    )
-    {
-        if ($password !== $password_confirmation) {
+        string $token
+    ): bool {
+        $guard = $provider === 'admins' ? 'admin' : 'foreigner';
+
+        // guard 인스턴스가 이전 사용자를 캐시하지 않도록 초기화 후 토큰으로 사용자 조회
+        $request->headers->set('Authorization', 'Bearer '.$token);
+        Auth::forgetGuards();
+        $token_user = Auth::guard($guard)->user();
+        Auth::forgetGuards();
+
+        if (! $token_user) {
             return false;
         }
 
-        switch ($provider) {
-            case 'admins':
-                $admin = new Admin();
-                return $admin->update_user_info($account, Hash::make($password));
-            case 'foreigners':
-                $student_foreigner = new Student_foreigner();
-                return $student_foreigner->update_user_info($account, Hash::make($password));
-            default:
-                return false;
+        if ($provider === 'admins') {
+            $is_owner = (string) $token_user->account === $account;
+
+            return $is_owner && (new Admin)->update_user_info($account, Hash::make($password));
         }
+
+        $is_owner = (string) $token_user->std_for_id === $account;
+
+        return $is_owner && (new Student_foreigner)->update_user_info($account, Hash::make($password));
     }
-//    public function update_password_url(
-//        array $request,
-//        string $expire_time
-//    )
-//    {
-//        $is_possible_password = $this->validate_password($request, $expire_time);
-//
-//        $provider = $request['provider'];
-//        $password = trim($request['password']);
-//
-//        if ($is_possible_password) {
-//            $users = [
-//                'admins' => new Admin(),
-//                'foreigners' => new Student_foreigner()
-//            ];
-//
-//            var_dump($users[$provider]);
-//            die();
-//            $user = $users[$provider]->get_user_info($request);
-//            $is_no_users = !$user->count();
-//
-//            if ($is_no_users) {
-//                return false;
-//            }
-//
-//            return $users[$provider]->update_user_info($user, Hash::make($password));
-//        }
-//
-//        return false;
-//    }
+    //    public function update_password_url(
+    //        array $request,
+    //        string $expire_time
+    //    )
+    //    {
+    //        $is_possible_password = $this->validate_password($request, $expire_time);
+    //
+    //        $provider = $request['provider'];
+    //        $password = trim($request['password']);
+    //
+    //        if ($is_possible_password) {
+    //            $users = [
+    //                'admins' => new Admin(),
+    //                'foreigners' => new Student_foreigner()
+    //            ];
+    //
+    //            var_dump($users[$provider]);
+    //            die();
+    //            $user = $users[$provider]->get_user_info($request);
+    //            $is_no_users = !$user->count();
+    //
+    //            if ($is_no_users) {
+    //                return false;
+    //            }
+    //
+    //            return $users[$provider]->update_user_info($user, Hash::make($password));
+    //        }
+    //
+    //        return false;
+    //    }
 
     private function validate_password(
         array $request,
         string $expire_time
-    ): bool
-    {
+    ): bool {
 
         $provider = $request['provider'];
         $password = trim($request['password']);
@@ -368,8 +407,8 @@ class LoginController extends Controller
         return
             $is_password_confirm &&
             $is_possible_provider &&
-            !$is_initial_password &&
+            ! $is_initial_password &&
             $is_possible_password;
-//            $expire_time < date("Y-m-d H:i:s");
+        //            $expire_time < date("Y-m-d H:i:s");
     }
 }

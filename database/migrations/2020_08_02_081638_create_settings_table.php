@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class CreateSettingsTable extends Migration
@@ -14,7 +15,7 @@ class CreateSettingsTable extends Migration
     public function up()
     {
         Schema::create('settings', function (Blueprint $table) {
-            $table->dateTime('setting_date')->default(\DB::raw('CURRENT_TIMESTAMP'));
+            $table->dateTime('setting_date')->default(DB::raw('CURRENT_TIMESTAMP'));
             $table->unsignedInteger('max_res_per_day')->default(1);
             $table->unsignedInteger('max_std_once')->default(4);
             $table->unsignedInteger('res_start_period')->default(1);

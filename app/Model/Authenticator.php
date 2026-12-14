@@ -11,14 +11,13 @@ class Authenticator
     /**
      * The hasher implementation.
      *
-     * @var \Illuminate\Hashing\HashManager
+     * @var HashManager
      */
     protected $hasher;
 
     /**
      * Create a new repository instance.
      *
-     * @param \Illuminate\Hashing\HashManager $hasher
      * @return void
      */
     public function __construct(HashManager $hasher)
@@ -26,21 +25,13 @@ class Authenticator
         $this->hasher = $hasher->driver();
     }
 
-    /**
-     * @param string $account
-     * @param string $password
-     * @param string $provider
-     * @param string $column
-     * @return Authenticatable|null
-     */
     public function attempt(
         string $account,
         string $password,
         string $provider,
         string $column
-    ): ?Authenticatable
-    {
-        if (!$model = config('auth.providers.' . $provider . '.model')) {
+    ): ?Authenticatable {
+        if (! $model = config('auth.providers.'.$provider.'.model')) {
             throw new RuntimeException('Unable to determine authentication model from configuration.');
         }
 
@@ -49,11 +40,11 @@ class Authenticator
         }
 
         /** @var Authenticatable $user */
-        if (!$user = (new $model)->where($column, $account)->first()) {
+        if (! $user = (new $model)->where($column, $account)->first()) {
             return null;
         }
 
-        if (!$this->hasher->check($password, $user->getAuthPassword())) {
+        if (! $this->hasher->check($password, $user->getAuthPassword())) {
             return null;
         }
 

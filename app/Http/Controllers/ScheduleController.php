@@ -3,35 +3,40 @@
 namespace App\Http\Controllers;
 
 use App\Library\Services\Preference;
-use App\Reservation;
-use App\Restricted_student_korean;
-use App\Schedule;
-use App\Section;
-use App\Student_korean;
+use App\Models\Reservation;
+use App\Models\Restricted_student_korean;
+use App\Models\Schedule;
+use App\Models\Section;
+use App\Models\Student_korean;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 
 class ScheduleController extends Controller
 {
     private const _ZOOM_RAN_NUM_START = 1000;
+
     private const _ZOOM_RAN_NUM_END = 9999;
 
     private $schedule;
+
     private $restrict;
+
+    private $reservation;
 
     public function __construct()
     {
-        $this->schedule = new Schedule();
-        $this->restrict = new Restricted_student_korean();
-        $this->reservation = new Reservation();
+        $this->schedule = new Schedule;
+        $this->restrict = new Restricted_student_korean;
+        $this->reservation = new Reservation;
     }
 
     // 줌 링크 등록 및 편집
     public function update_sch_for_zoom_link(Request $request, Schedule $sch_id): JsonResponse
     {
         $rules = [
-            'sch_for_zoom_link' => 'required|string'
+            'sch_for_zoom_link' => 'required|string',
         ];
 
         // <<-- Request 유효성 검사
@@ -57,7 +62,7 @@ class ScheduleController extends Controller
     public function update_sch_location(Request $request, Schedule $sch_id): JsonResponse
     {
         $rules = [
-            'sch_location' => 'required|string|max:255'
+            'sch_location' => 'required|string|max:255',
         ];
 
         // <<-- Request 유효성 검사
@@ -108,32 +113,29 @@ class ScheduleController extends Controller
         $res_state_of_attendance = $reservation_data['res_state_of_attendance'];
         $std_kor_data = Student_korean::find($request->input('std_kor_id'));
 
-        $absent_value = $res_state_of_attendance ? "increment" : "decrement";
-        $attendance_value = $res_state_of_attendance ? "decrement" : "increment";
+        $absent_value = $res_state_of_attendance ? 'increment' : 'decrement';
+        $attendance_value = $res_state_of_attendance ? 'decrement' : 'increment';
 
         // 참석 <-> 미참석
         $std_kor_data->$absent_value('std_kor_num_of_absent', 1);
         $std_kor_data->$attendance_value('std_kor_num_of_attendance', 1);
 
         $reservation_data->update([
-            'res_state_of_attendance' => !$res_state_of_attendance
+            'res_state_of_attendance' => ! $res_state_of_attendance,
         ]);
 
-        return self::response_json($std_kor_data['std_kor_name'] . Config::get('constants.kor.schedule.update_attendance.success'), 200);
+        return self::response_json($std_kor_data['std_kor_name'].Config::get('constants.kor.schedule.update_attendance.success'), 200);
     }
 
     /**
      *  관리자 - 특정 날짜 전체 유학생 스케줄 조회
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function showForeignerSchedules(Request $request): JsonResponse
     {
         $rules = [
             'search_date' => 'required|date',
             'guard' => 'required|string|in:admin',
-            'is_offline' => 'nullable|boolean'
+            'is_offline' => 'nullable|boolean',
         ];
 
         // <<-- Request 유효성 검사
@@ -165,7 +167,7 @@ class ScheduleController extends Controller
             }
 
             return $query->groupBy('for.std_for_id')->get();
-        };
+        }
 
         function std_for_add_schedule_data($response_data, $date, $is_offline)
         {
@@ -229,9 +231,6 @@ class ScheduleController extends Controller
 
     /**
      *  유학생 - 특정 기간 전체 스케줄 조회
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function std_for_show_sch_by_date(Request $request): JsonResponse
     {
@@ -264,13 +263,11 @@ class ScheduleController extends Controller
             ->whereDate('sch_start_date', '<=', $request->input('end_date'))
             ->orderBy('sch_start_date');
 
-
         if ($is_offline) {
             $list_foreigner_schedules->where('sch_type', 'offline');
         } else {
             $list_foreigner_schedules->where('sch_type', 'online');
         }
-   
 
         $result_foreigner_schedules = $list_foreigner_schedules->get();
 
@@ -296,9 +293,6 @@ class ScheduleController extends Controller
 
     /**
      * 관리자 - 해당 유학생 스케줄 등록
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function store(Request $request, Preference $preference_instance): JsonResponse
     {
@@ -340,9 +334,9 @@ class ScheduleController extends Controller
         $sect = Section::find($request->input('sect_id'));                                       /* 학기 데이터 */
         $std_for_id = $request->input('std_for_id');                                             /* 외국인 유학생 학번 */
         $sect_start_date = strtotime($sect->sect_start_date);
-        $offline_or_online = $request->input('sch_type', 'online');                                 /* 스케줄 타입 ( 온라인, 오프라인 ) */
-        $location = $request->input('sch_location', '');                                         /* 오프라인 스케줄 장소 */
-        
+        $offline_or_online = $request->input('sch_type') ?? 'online';                              /* 스케줄 타입 ( 온라인, 오프라인 ) */
+        $location = $request->input('sch_location') ?? '';                                       /* 오프라인 스케줄 장소 */
+
         if ($exception_mode) {
             /**
              * 학기 시작날짜 X -> 커스텀 시작 날짜로 변경.
@@ -356,20 +350,21 @@ class ScheduleController extends Controller
                 ->orderBy('sch_start_date', 'DESC')
                 ->get()->first();
 
-            $last_schedule_date = strtotime($last_schedule['sch_start_date']);
+            $last_schedule_date = strtotime($last_schedule['sch_start_date'] ?? '');
             $sch_start_date = strtotime($request->input('sch_start_date'));
 
             // 입력한 시작일 이전에 스케줄이 존재하는 경우
             if ($sch_start_date <= $last_schedule_date) {
-                $msg = date("Y-m-d", strtotime("{$last_schedule['sch_start_date']} +1 day")) . " 이후의 스케줄만 등록 가능합니다. ( 입력한 시작일 이전 날짜에 스케줄이 존재합니다. )";
+                $msg = date('Y-m-d', strtotime(($last_schedule['sch_start_date'] ?? '').' +1 day')).' 이후의 스케줄만 등록 가능합니다. ( 입력한 시작일 이전 날짜에 스케줄이 존재합니다. )';
+
                 return self::response_json($msg, 422);
             }
 
-            $sect_start_date = date("Y-m-d", strtotime($request->input('sch_start_date')));
+            $sect_start_date = date('Y-m-d', strtotime($request->input('sch_start_date')));
 
             // 입력한 종료일이 해당 학기 종료일을 넘을 경우 => 자동으로 종료일자에 셋팅.
             $is_over_date = strtotime($request->input('sch_end_date')) > strtotime($sect->sect_end_date);
-            $sect_end_date = $is_over_date ? date("Y-m-d", strtotime($sect->sect_end_date)) : date("Y-m-d", strtotime($request->input('sch_end_date')));
+            $sect_end_date = $is_over_date ? date('Y-m-d', strtotime($sect->sect_end_date)) : date('Y-m-d', strtotime($request->input('sch_end_date')));
         } else {
             // <<-- 이미 등록된 스케줄이 있을 경우 삭제 후 재등록.
 
@@ -377,21 +372,21 @@ class ScheduleController extends Controller
 
             // $is_already_inserted_schedule = $get_sect_by_schedule->count() > 0;
             // if ($is_already_inserted_schedule) $get_sect_by_schedule->delete();
-            
+
             // -->>
 
             // <<--이미 학기가 시작 된 경우 에러 반환.
-            $now_date = strtotime("Now");
+            $now_date = strtotime('Now');
             if ($now_date >= $sect_start_date) {
                 return self::response_json(Config::get('constants.kor.schedule.store.section_err'), 422);
             }
             // -->>
 
-            $sect_start_date = date("Y-m-d", $sect_start_date);
-            $sect_end_date = date("Y-m-d", strtotime($sect->sect_end_date));
+            $sect_start_date = date('Y-m-d', $sect_start_date);
+            $sect_end_date = date('Y-m-d', strtotime($sect->sect_end_date));
         }
 
-        $yoil = array("일", "월", "화", "수", "목", "금", "토");
+        $yoil = ['일', '월', '화', '수', '목', '금', '토'];
 
         $sect_start_yoil = $yoil[date('w', strtotime($sect_start_date))];               /* 시작날짜 요일 */
         // echo ($yoil[date('w', strtotime($sect_end_date))]);                          /* 종료날짜 요일 */
@@ -399,13 +394,13 @@ class ScheduleController extends Controller
         $isFirstLoop = true;
 
         // 학기 시작 날짜에 맞춰 시작 날짜 재설정
-        if ($sect_start_yoil == "토") {
+        if ($sect_start_yoil == '토') {
             /* 날짜 String 변경 */
-            $sect_start_date = date("Y-m-d", strtotime("{$sect_start_date} +2 day"));
+            $sect_start_date = date('Y-m-d', strtotime("{$sect_start_date} +2 day"));
             $isFirstLoop = false;
-        } else if ($sect_start_yoil == "일") {
+        } elseif ($sect_start_yoil == '일') {
             /* 날짜 String 변경 */
-            $sect_start_date = date("Y-m-d", strtotime("{$sect_start_date} +1 day"));
+            $sect_start_date = date('Y-m-d', strtotime("{$sect_start_date} +1 day"));
             $isFirstLoop = false;
         }
 
@@ -415,14 +410,17 @@ class ScheduleController extends Controller
             // 요일별 데이터 출력
             foreach ($schedule_data as $key => $day) {
                 // 처음 순회하는 루프인 경우 요일 맞추기
-                if ($isFirstLoop && $sect_start_yoil != "월") {
+                if ($isFirstLoop && $sect_start_yoil != '월') {
                     // Ex 학기 시작 날짜는 수요일인 경우 => 월, 화 는 뛰어 넘어야 함.
-                    if ($sect_start_yoil != $key) continue;
-                    else $isFirstLoop = false;
+                    if ($sect_start_yoil != $key) {
+                        continue;
+                    } else {
+                        $isFirstLoop = false;
+                    }
                 }
 
                 // 제외 날짜인 경우 패스.
-                if (!empty($ecept_date[0]) && $sect_start_date == $ecept_date[0]) {
+                if (! empty($ecept_date[0] ?? null) && $sect_start_date == $ecept_date[0]) {
                     // 해당 날짜 배열에서 제거.
                     array_shift($ecept_date);
                     // 날짜 변경
@@ -430,7 +428,8 @@ class ScheduleController extends Controller
                         strtotime("{$sect_start_date} +3 day") :
                         strtotime("{$sect_start_date} +1 day");
                     /* 날짜 String 변경 */
-                    $sect_start_date = date("Y-m-d", $sect_start_date);
+                    $sect_start_date = date('Y-m-d', $sect_start_date);
+
                     continue;
                 }
 
@@ -457,7 +456,7 @@ class ScheduleController extends Controller
                     strtotime("{$sect_start_date} +3 day") :
                     strtotime("{$sect_start_date} +1 day");
                 /* 날짜 String 변경 */
-                $sect_start_date = date("Y-m-d", $sect_start_date);
+                $sect_start_date = date('Y-m-d', $sect_start_date);
             }
 
             $isFirstLoop = false;
@@ -469,9 +468,8 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 특정 스케줄 업데이트
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $sch_id
-     * @return \Illuminate\Http\Response
+     * @param  int  $sch_id
+     * @return Response
      */
     public function update(Request $request, Schedule $sch_id): JsonResponse
     {
@@ -481,7 +479,7 @@ class ScheduleController extends Controller
             'sch_end_date' => 'required|date',
             'guard' => 'required|string|in:admin',
             'sch_type' => 'nullable|string|in:online,offline',
-            'sch_location' => 'nullable|string|required_if:sch_type,offline'
+            'sch_location' => 'nullable|string|required_if:sch_type,offline',
         ];
 
         // <<-- Request 유효성 검사
@@ -499,22 +497,22 @@ class ScheduleController extends Controller
             'sch_start_date' => $request->input('sch_start_date'),
             'sch_end_date' => $request->input('sch_end_date'),
         ];
-    
-       // sch_type 값이 요청에 포함되어 있을 경우, 업데이트 데이터에 추가
+
+        // sch_type 값이 요청에 포함되어 있을 경우, 업데이트 데이터에 추가
         if ($request->has('sch_type')) {
             $update_data['sch_type'] = $request->input('sch_type');
         }
-    
+
         // sch_location 값이 요청에 포함되어 있을 경우, 업데이트 데이터에 추가
         if ($request->has('sch_location')) {
             $update_data['sch_location'] = $request->input('sch_location');
         }
-    
+
         // 만약 sch_type이 'online'으로 지정되었다면, sch_location을 null로 업데이트
         if ($request->input('sch_type') === 'online') {
             $update_data['sch_location'] = null;
         }
-    
+
         // 최종적으로 데이터 업데이트
         $sch_id->update($update_data);
 
@@ -524,16 +522,15 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 온/오프라인 변경 및 장소 업데이트
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $sch_id
-     * @return \Illuminate\Http\Response
+     * @param  int  $sch_id
+     * @return Response
      */
     public function update_online_offline_location(Request $request, Schedule $sch_id): JsonResponse
     {
         $rules = [
             'guard' => 'required|string|in:admin',
             'sch_type' => 'required|string|in:online,offline',
-            'sch_location' => 'nullable|string|required_if:sch_type,offline'
+            'sch_location' => 'nullable|string|required_if:sch_type,offline',
         ];
 
         // <<-- Request 유효성 검사
@@ -550,15 +547,14 @@ class ScheduleController extends Controller
         $update_data = [
             'sch_type' => $request->input('sch_type'),
         ];
-    
-    
+
         // 만약 sch_type이 'online'으로 지정되었다면, sch_location을 null로 업데이트
         if ($request->input('sch_type') === 'online') {
             $update_data['sch_location'] = null;
-        }else{
+        } else {
             $update_data['sch_location'] = $request->input('sch_location');
         }
-    
+
         // 최종적으로 데이터 업데이트
         $sch_id->update($update_data);
 
@@ -568,14 +564,14 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 해당 학기 해당 유학생 전체 스케줄 삭제
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy_all_schedule(Request $request): JsonResponse
     {
         $rules = [
             'sect_id' => 'required|integer|distinct|min:0|max:999',
             'std_for_id' => 'required|integer|distinct|min:1000000|max:9999999',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         // <<-- Request 유효성 검사
@@ -595,6 +591,7 @@ class ScheduleController extends Controller
         $is_already_inserted_schedule = $get_sect_by_schedule->count() > 0;
         if ($is_already_inserted_schedule) {
             $get_sect_by_schedule->delete();
+
             return self::response_json(Config::get('constants.kor.schedule.destroy.success'), 200);
         } else {
             return self::response_json(Config::get('constants.kor.schedule.destroy.no_value'), 202);
@@ -603,8 +600,6 @@ class ScheduleController extends Controller
 
     /**
      * 입력받은 시작 날짜부터 학기 종료일까지의 전체 스케줄 삭제
-     *
-     * @return JsonResponse
      */
     public function destroy_for_schedules_from_special_date_to_section_end_date(
         Section $sect_id,
@@ -613,7 +608,7 @@ class ScheduleController extends Controller
         $rules = [
             'sch_start_date' => 'required|date',
             'std_for_id' => 'required|integer|distinct|min:1000000|max:9999999',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -630,16 +625,18 @@ class ScheduleController extends Controller
         $sch_start_date = $request->input('sch_start_date');
 
         // 입력 받은 시작 날짜가 해당 section 에 포함되는 날짜인지 검사
-        if (!(strtotime($sect_id->sect_start_date) <= strtotime($sch_start_date) && strtotime($sch_start_date) <= strtotime($sect_id->sect_end_date)))
+        if (! (strtotime($sect_id->sect_start_date) <= strtotime($sch_start_date) && strtotime($sch_start_date) <= strtotime($sect_id->sect_end_date))) {
             return $this->response_json_error(Config::get('constants.kor.schedule.destroy.date_err'));
+        }
 
         try {
             // 입력받은 시작 날짜부터 학기 종료일까지 전체 스케줄 삭제
-            $this->schedule->get_sch_by_sect_start_date((int)$sect_id['sect_id'], $std_for_id, $sch_start_date)
+            $this->schedule->get_sch_by_sect_start_date((int) $sect_id['sect_id'], $std_for_id, $sch_start_date)
                 ->delete();
         } catch (\Exception $e) {
             // <<-- 삭제 실패
             $message = Config::get('constants.kor.work_std_for.index.failure');
+
             return $this->response_json_error(Config::get('constants.kor.schedule.destroy.failure'));
             // -->>
         }
@@ -647,12 +644,8 @@ class ScheduleController extends Controller
         return self::response_json(Config::get('constants.kor.schedule.destroy.success'), 200);
     }
 
-
     /**
      * 관리자 - 특정 스케줄 추가
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function store_some_schedule(Request $request, Preference $preference_instance): JsonResponse
     {
@@ -666,10 +659,10 @@ class ScheduleController extends Controller
             'guard' => 'required|string|in:admin',
             // <<-- 오프라인 추가
             'sch_type' => 'nullable|string|in:online,offline',
-            'sch_location' => 'nullable|string|required_if:sch_type,offline'
+            'sch_location' => 'nullable|string|required_if:sch_type,offline',
             // -->>
         ];
-        
+
         $validated_result = self::request_validator(
             $request,
             $rules,
@@ -694,11 +687,11 @@ class ScheduleController extends Controller
 
             foreach ($times as $hour) {
                 // 1. 기존 스케줄 존재 여부 확인
-                $sch_end_date = strtotime($date . " " . ++$hour . ":00:00");
-                $sch_start_date = strtotime($date . " " . --$hour . ":00:00");
+                $sch_end_date = strtotime($date.' '.++$hour.':00:00');
+                $sch_start_date = strtotime($date.' '.--$hour.':00:00');
 
-                $start_day = date("Y-m-d H:i:s", $sch_start_date);
-                $end_day = date("Y-m-d H:i:s", $sch_end_date);
+                $start_day = date('Y-m-d H:i:s', $sch_start_date);
+                $end_day = date('Y-m-d H:i:s', $sch_end_date);
 
                 // 중복 스케줄 조회
                 $is_duplicated_schedule = Schedule::where('sch_std_for', $std_for_id)
@@ -709,7 +702,9 @@ class ScheduleController extends Controller
                     ->count();
 
                 // 중복된 스케줄인 경우 뛰어넘기
-                if ($is_duplicated_schedule) continue;
+                if ($is_duplicated_schedule) {
+                    continue;
+                }
 
                 // 앞타임 스케줄 생성
                 $this->set_custom_schedule(true, $setting_value, $date, $hour, $sect_id, $std_for_id, $offline_or_online, $location);
@@ -724,14 +719,12 @@ class ScheduleController extends Controller
 
     /**
      * 관리자 - 해당 날짜 전체 스케줄 삭제
-     *
-     * @return JsonResponse
      */
     public function destroy_by_date(Request $request): JsonResponse
     {
         $rules = [
             'date' => 'required|date',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         // <<-- Request 유효성 검사
@@ -751,6 +744,7 @@ class ScheduleController extends Controller
 
         if ($schedule_exists) {
             $schedules_by_date->delete();
+
             return self::response_json(Config::get('constants.kor.schedule.destroy.success'), 200);
         } else {
             return self::response_json(Config::get('constants.kor.schedule.destroy.no_value'), 202);
@@ -760,8 +754,7 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 특정 스케줄 삭제
      *
-     * @param int $sch_id
-     * @return JsonResponse
+     * @param  int  $sch_id
      */
     public function destroy(Request $request, Schedule $sch_id): JsonResponse
     {
@@ -781,7 +774,7 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 해당 날짜 출석 결과 미입력건 조회
      *
-     * @param string $date
+     * @param  string  $date
      * @return JsonResponse
      */
     public function indexUninputedList(Request $request, $date)
@@ -812,7 +805,7 @@ class ScheduleController extends Controller
         }
 
         return response()->json([
-            'message' => $date . Config::get('constants.kor.schedule.index_uninputed_list.success'),
+            'message' => $date.Config::get('constants.kor.schedule.index_uninputed_list.success'),
             'data' => $uninput_list,
         ], 200);
     }
@@ -820,7 +813,7 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 해당 날짜 출석 결과 조회 ( 승인, 미승인 )
      *
-     * @param string $date
+     * @param  string  $date
      * @return JsonResponse
      */
     public function indexApprovedList(Request $request, $date)
@@ -828,7 +821,7 @@ class ScheduleController extends Controller
         // <<-- Request 요청 관리자 권한 검사.
         $rules = [
             'sch_state_of_permission' => 'required|bool',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -863,7 +856,7 @@ class ScheduleController extends Controller
         }
 
         return response()->json([
-            'message' => $date . Config::get('constants.kor.schedule.index_approved_list.success'),
+            'message' => $date.Config::get('constants.kor.schedule.index_approved_list.success'),
             'data' => $unapproved_list,
         ], 200);
     }
@@ -871,8 +864,7 @@ class ScheduleController extends Controller
     /**
      * 관리자 - 출석 결과 미승인 건 승인
      *
-     * @param int $sch_id
-     * @param Request $request
+     * @param  int  $sch_id
      * @return JsonResponse
      */
     public function updateApprovalOfUnapprovedCase(Request $request, Schedule $sch_id)
@@ -887,7 +879,7 @@ class ScheduleController extends Controller
             'attendance.*' => 'integer|distinct|min:1000000|max:9999999',
             'absent' => 'nullable|array',
             'absent.*' => 'integer|distinct|min:1000000|max:9999999',
-            'guard' => 'required|string|in:admin'
+            'guard' => 'required|string|in:admin',
         ];
 
         $validated_result = self::request_validator(
@@ -904,7 +896,7 @@ class ScheduleController extends Controller
         $update_absent_id_list = $request->input('absent');
 
         // <<-- 출석, 결석 학생 업데이트
-        if (!empty($update_attendance_id_list)) {
+        if (! empty($update_attendance_id_list)) {
             $this->reservation->update_std_kor_res(
                 $sch_id,
                 $update_attendance_id_list,
@@ -917,7 +909,7 @@ class ScheduleController extends Controller
                 ->increment('std_kor_num_of_attendance', 1);
         }
 
-        if (!empty($update_absent_id_list)) {
+        if (! empty($update_absent_id_list)) {
             $this->reservation->update_std_kor_res(
                 $sch_id,
                 $update_absent_id_list,
@@ -932,17 +924,18 @@ class ScheduleController extends Controller
                     ->where('res_std_kor', $std_kor_id)
                     ->get()
                     ->first();
-                $has_permission = $reservation['res_state_of_permission'];
+                $has_permission = $reservation['res_state_of_permission'] ?? false;
 
-                if ($has_permission)
+                if ($has_permission) {
                     $this->restrict->set_korean_absent_count($std_kor_id);
+                }
             }
         }
         // -->>
 
         // 해당 스케줄에 대한 유학생 출석 결과 입력 승인
         $sch_id->update([
-            'sch_state_of_permission' => true
+            'sch_state_of_permission' => true,
         ]);
 
         return self::response_json(Config::get('constants.kor.schedule.update_approved_list.success'), 200);
@@ -951,13 +944,11 @@ class ScheduleController extends Controller
     /**
      * 한국인학생 - 현재 날짜 기준 예약 가능 스케줄 조회
      * /api/korean/schedule/
-     * @param Request $request
-     * @return JsonResponse
      */
     public function index(Request $request, Preference $preference_instance): JsonResponse
     {
         $rules = [
-            'is_offline' => 'nullable|boolean'
+            'is_offline' => 'nullable|boolean',
         ];
 
         $is_offline = $request->boolean('is_offline');
@@ -966,9 +957,9 @@ class ScheduleController extends Controller
         $max_std_once = $setting_value->max_std_once;
 
         /* 시작 날짜 */
-        $sch_start_date = date("Y-m-d", strtotime("Now"));
+        $sch_start_date = date('Y-m-d', strtotime('Now'));
         /* 예약 신청 시작 기준 종료 날짜 */
-        $sch_end_date = date("Y-m-d", strtotime("+{$setting_value->res_start_period} days"));
+        $sch_end_date = date('Y-m-d', strtotime("+{$setting_value->res_start_period} days"));
 
         $allSchdules = Schedule::select('sch_id', 'std_for_name', 'std_for_lang', 'sch_start_date', 'sch_end_date', 'sch_type', 'sch_location')
             ->whereNotNull('schedules.sch_std_for')
@@ -999,9 +990,6 @@ class ScheduleController extends Controller
     /**
      * 한국인 학생 - 특정 스케줄 조회
      * /api/korean/schedule/{$sch_id}
-     *
-     * @param Schedule $sch_id
-     * @return JsonResponse
      */
     public function std_kor_show_sch(Schedule $sch_id): JsonResponse
     {
@@ -1018,18 +1006,18 @@ class ScheduleController extends Controller
 
         // 앞타임 스케줄 정의.
         if ($is_first_time) {
-            $sch_start_date = strtotime($date . " " . $hour . ":00:00");
-            $sch_end_date = strtotime($date . " " . $hour . ":{$setting_value->once_meet_time}:00");
+            $sch_start_date = strtotime($date.' '.$hour.':00:00');
+            $sch_end_date = strtotime($date.' '.$hour.":{$setting_value->once_meet_time}:00");
         } // 뒷타임 스케줄 정의.
         else {
             $start_time = $setting_value->once_meet_time + $setting_value->once_rest_time;
             $end_time = $start_time + $setting_value->once_meet_time;
-            $sch_start_date = strtotime($date . " " . $hour . ":{$start_time}:00");
-            $sch_end_date = strtotime($date . " " . $hour . ":{$end_time}:00");
+            $sch_start_date = strtotime($date.' '.$hour.":{$start_time}:00");
+            $sch_end_date = strtotime($date.' '.$hour.":{$end_time}:00");
         }
 
-        $sch_start_date = date("Y-m-d H:i:s", $sch_start_date);
-        $sch_end_date = date("Y-m-d H:i:s", $sch_end_date);
+        $sch_start_date = date('Y-m-d H:i:s', $sch_start_date);
+        $sch_end_date = date('Y-m-d H:i:s', $sch_end_date);
 
         // 이미 해당 시간대에 스케줄이 존재하는지 확인 후, 있다면 삭제
         $existing_schedule = Schedule::where('sch_std_for', $std_for_id)
@@ -1065,19 +1053,19 @@ class ScheduleController extends Controller
         $validated_result = self::request_validator(
             $request,
             ['year' => 'nullable|integer'],
-            "공휴일 목록 조회에 실패했습니다."
+            '공휴일 목록 조회에 실패했습니다.'
         );
 
         if (is_object($validated_result)) {
             return $validated_result;
         }
 
-        $key = env('HOLIDAY_API_KEY');
-        $year = $request->input('year') ?? date("Y");
+        $key = config('services.holiday.key');
+        $year = $request->input('year') ?? date('Y');
         $URL = "http://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo?serviceKey={$key}&solYear={$year}&_type=json&numOfRows=50";
 
         $result = json_decode(file_get_contents($URL), true);
-        $holiday_list = (object)array_column($result['response']['body']['items']['item'], 'locdate');
+        $holiday_list = (object) array_column($result['response']['body']['items']['item'], 'locdate');
 
         return Controller::response_json('공휴일 목록 조회에 성공했습니다.', 200, $holiday_list);
     }

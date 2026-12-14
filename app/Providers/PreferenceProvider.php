@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
 use App\Library\Services\Preference;
+use Illuminate\Support\ServiceProvider;
 
 class PreferenceProvider extends ServiceProvider
 {
@@ -16,9 +16,10 @@ class PreferenceProvider extends ServiceProvider
     {
         // register Method
         $this->app->bind('App\Library\Services\Preference', function ($app) {
-            return new Preference();
+            return new Preference;
         });
     }
+
     /**
      * register이 끝난 이후, 라라벨은 다시한번 pp\config\app.php - providers에 있는
      * 서비스 프로바이더들을 돌면서 boot 메서드를 호출함.

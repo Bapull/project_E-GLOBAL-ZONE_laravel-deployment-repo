@@ -1,0 +1,48 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    container_name: nginx
+    ports:
+      - "8888:80"
+    volumes:
+      - .:/var/www/html/E_Global_Zone
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    environment:
+      TZ: Asia/Seoul
+    depends_on:
+      - php
+    networks:
+      - laravel
+
+  mysql:
+    image: mysql:5.7.26
+    platform: linux/amd64
+    container_name: mysql
+    ports:
+      - "4306:3306"
+    environment:
+      MYSQL_DATABASE: e_global_zone
+      MYSQL_USER: oic_yju
+      MYSQL_PASSWORD: oic_yju
+      MYSQL_ROOT_PASSWORD: oic_yju
+      TZ: Asia/Seoul
+    volumes:
+      - ./mysql:/var/lib/mysql:z
+      - ./mysql_backup:/mysql_backup
+    restart: unless-stopped
+    networks:
+      - laravel
+
+  php:
+    build: .
+    container_name: php
+    volumes:
+      - .:/var/www/html/E_Global_Zone
+    environment:
+      TZ: Asia/Seoul
+    networks:
+      - laravel
+
+networks:
+  laravel:
+    driver: bridge
