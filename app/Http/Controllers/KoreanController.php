@@ -13,9 +13,9 @@ use Laravel\Socialite\Facades\Socialite;
 
 class KoreanController extends Controller
 {
-    private $restricted;
+    private Restricted_student_korean $restricted;
 
-    private $std_kor;
+    private Student_korean $std_kor;
 
     public function __construct()
     {
@@ -25,8 +25,6 @@ class KoreanController extends Controller
 
     /**
      * 계정 등록 - 대기 명단 조회
-     *
-     * @return Response
      */
     public function indexApproval(Request $request): JsonResponse
     {
@@ -47,7 +45,7 @@ class KoreanController extends Controller
 
         // 대기중인 학생이 없을 경우
         if ($approval_count == 0) {
-            return self::response_json(Config::get('constants.kor.std_kor.index_approval.no_value'), 202);
+            return self::response_json(Config::get('constants.kor.std_kor.index_approval.no_value'));
         } // 대기중인 학생이 있을 경우
         else {
             $msg = Config::get('constants.kor.std_kor.index_approval.success1').$approval_count.Config::get('constants.kor.std_kor.index_approval.success2');
@@ -58,8 +56,6 @@ class KoreanController extends Controller
 
     /**
      * 계정 등록 - 승인
-     *
-     * @return Response
      */
     public function updateApproval(Request $request): JsonResponse
     {
@@ -83,7 +79,7 @@ class KoreanController extends Controller
 
         Student_korean::whereIn('std_kor_id', $update_std_kor_id_list)
             ->update([
-                'std_kor_state_of_permission' => (int) true,
+                'std_kor_state_of_permission' => 1,
             ]);
 
         return self::response_json(count($update_std_kor_id_list).Config::get('constants.kor.std_kor.update_approval.success'), 200);
@@ -91,8 +87,6 @@ class KoreanController extends Controller
 
     /**
      *  특정 한국인 학생 정보 조회
-     *
-     * @return Response
      */
     public function search_std_kor_data_res(Request $request): JsonResponse
     {
@@ -121,12 +115,12 @@ class KoreanController extends Controller
 
         // 검색 후 조회된 데이터가 없을 경우
         if ($is_non_kor_data) {
-            return self::response_json(Config::get('constants.kor.std_kor.index.no_value'), 202);
+            return self::response_json(Config::get('constants.kor.std_kor.index.no_value'));
         }
 
         // 이용제한 학생인경우 제한 사유 같이 보내기.
         foreach ($std_kor_info as $korean) {
-            if ($korean['std_kor_state_of_restriction'] == true) {
+            if ($korean['std_kor_state_of_restriction']) {
                 $korean['std_stricted_info'] = $this->restricted->get_korean_restricted_info($korean['std_kor_id'], true);
             }
         }
@@ -137,8 +131,6 @@ class KoreanController extends Controller
     /**
      * 전체 한국인 학생 정보 조회
      * 페이지 url => api/admin/korean?page=1  ->  page = n 번호에 따라서 바뀜.
-     *
-     * @return Response
      */
     public function index(Request $request): JsonResponse
     {
@@ -164,7 +156,7 @@ class KoreanController extends Controller
 
         // 이용제한 학생인경우 제한 사유 같이 보내기.
         foreach ($std_koreans as $korean) {
-            if ($korean['std_kor_state_of_restriction'] == true) {
+            if ($korean['std_kor_state_of_restriction']) {
                 $korean['std_stricted_info'] = $this->restricted->get_korean_restricted_info($korean['std_kor_id'], true);
             }
         }
@@ -174,8 +166,6 @@ class KoreanController extends Controller
 
     /**
      * 한국인 학생 계정 생성
-     *
-     * @return Response
      */
     public function registerAccount(Request $request): JsonResponse
     {
@@ -218,15 +208,13 @@ class KoreanController extends Controller
 
     /**
      * 계정 삭제
-     *
-     * @return Response
      */
     public function destroyAccount(Student_korean $std_kor_id): JsonResponse
     {
         $std_kor_name = $std_kor_id['std_kor_name'];
         try {
             $std_kor_id->delete();
-        } catch (Exception $e) {
+        } catch (Exception) {
             return self::response_json(Config::get('constants.kor.std_kor.destroy.failure'), 422);
         }
 

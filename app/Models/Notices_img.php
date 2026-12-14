@@ -23,14 +23,14 @@ class Notices_img extends Model
 
         try {
             foreach ($imgs as $key => $img_file) {
-                $file_name = "{$notice['noti_id']}-{$key}";
+                $file_name = "$notice[noti_id]-$key";
 
                 self::create([
                     'noti_id' => $notice['noti_id'],
                     'noti_img_url' => $img_controller->set_img($img_file, $file_name, 'notice'),
                 ]);
             }
-        } catch (Exception $e) {
+        } catch (Exception) {
             $notice->delete();
 
             return false;

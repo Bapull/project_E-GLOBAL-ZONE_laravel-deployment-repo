@@ -6,7 +6,6 @@ use App\Library\Services\Preference;
 use App\Models\Concerns\SerializesDates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Notifications\Notifiable;
 
 /**
@@ -17,9 +16,9 @@ class Schedule extends Model
 {
     use Notifiable, SerializesDates;
 
-    private const _STD_FOR_RES_SHOW_SUCCESS = '스케줄 예약 학생 명단 조회에 성공하였습니다.';
+    private const string _STD_FOR_RES_SHOW_SUCCESS = '스케줄 예약 학생 명단 조회에 성공하였습니다.';
 
-    private const _STD_FOR_RES_SHOW_NO_DATA = '예약된 스케줄이 없습니다.';
+    private const string _STD_FOR_RES_SHOW_NO_DATA = '예약된 스케줄이 없습니다.';
 
     /* 기본키 설정 */
     protected $primaryKey = 'sch_id';
@@ -61,9 +60,6 @@ class Schedule extends Model
     /**
      * 각 스케줄 대하여 한국인 학생 예약 명단 조회
      * (외국인 학생 기준 / 한국인 학생 기준)
-     *
-     * @param  bool  $flag_make_json
-     * @return JsonResponse|array
      */
     public function get_sch_res_std_kor_list(
         Schedule $schedule,
@@ -89,9 +85,7 @@ class Schedule extends Model
             'res_state_of_permission', 'res_state_of_attendance',
         ];
 
-        $response_data = $result->select($lookup_columns)->get();
-
-        return $response_data;
+        return $result->select($lookup_columns)->get();
     }
 
     /**
@@ -118,7 +112,7 @@ class Schedule extends Model
         $sch_ava_count = $setting_values['max_std_once'] ?? null;
         $sch_res_count = Reservation::whereNotNull('res_std_kor')->where('res_sch', $sch_id['sch_id'])->count();
 
-        $response_data = (object) [
+        return (object) [
             'sch_res_count' => $sch_res_count,
             'sch_ava_count' => $sch_ava_count,
             'std_for_name' => $result['std_for_name'] ?? null,
@@ -128,8 +122,6 @@ class Schedule extends Model
             'sch_type' => $result['sch_type'] ?? null,
             'sch_location' => $result['sch_location'] ?? null,
         ];
-
-        return $response_data;
     }
 
     /**

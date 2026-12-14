@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
  */
 class Restricted_student_korean extends Model
 {
-    const _MAX_ABSENT_COUNT_KOREAN_REASON = '최대 결석 횟수를 넘어 영구 접속 금지된 계정입니다.';
+    const string _MAX_ABSENT_COUNT_KOREAN_REASON = '최대 결석 횟수를 넘어 영구 접속 금지된 계정입니다.';
 
     use Notifiable, SerializesDates;
 
@@ -40,7 +40,7 @@ class Restricted_student_korean extends Model
         $restricted_korean_info = self::where('restrict_std_kor', $std_kor_id)
             ->join('student_koreans as std_kor', 'std_kor.std_kor_id', 'restricted_student_koreans.restrict_std_kor')
             ->where('std_kor_state_of_restriction', true)
-            ->orderBy('restrict_start_date', 'DESC');
+            ->orderByDesc('restrict_start_date');
 
         return $is_selected_mode ?
             $restricted_korean_info->select('restrict_id', 'restrict_reason', 'restrict_start_date', 'restrict_end_date')->get()->first()
@@ -73,7 +73,7 @@ class Restricted_student_korean extends Model
          * 5.
          */
         $std_kor_data = Student_korean::find($std_kor_id);
-        $std_kor_data->increment('std_kor_num_of_absent', 1);
+        $std_kor_data->increment('std_kor_num_of_absent');
 
         if ($std_kor_data['std_kor_num_of_absent'] >= $max_absent) {
             $this->set_korean_restrict($std_kor_id, self::_MAX_ABSENT_COUNT_KOREAN_REASON, date('Y-m-d', strtotime('+999 days')));
@@ -82,7 +82,7 @@ class Restricted_student_korean extends Model
                 'std_kor_state_of_restriction' => true,
             ]);
         } elseif ($std_kor_data['std_kor_num_of_absent'] >= $min_absent) {
-            $restrict_end_date = date('Y-m-d', strtotime("+{$once_limit_period} days"));
+            $restrict_end_date = date('Y-m-d', strtotime("+$once_limit_period days"));
             $_OVER_ABSENT_COUNT_KOREAN_REASON = "결석 {$min_absent}회 이상 하여 {$restrict_end_date}일까지 사용할 수 없습니다.";
             $this->set_korean_restrict($std_kor_id, $_OVER_ABSENT_COUNT_KOREAN_REASON, $restrict_end_date);
 

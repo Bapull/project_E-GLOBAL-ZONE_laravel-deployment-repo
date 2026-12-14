@@ -43,8 +43,8 @@ class Setting extends Model
         $today = date('Y-m-d');
 
         return [
-            'from' => date('Y-m-d', strtotime("{$today} +{$res_end_period} days")),
-            'to' => date('Y-m-d', strtotime("{$today} +{$res_start_period} days")),
+            'from' => date('Y-m-d', strtotime("$today +$res_end_period days")),
+            'to' => date('Y-m-d', strtotime("$today +$res_start_period days")),
         ];
     }
 }

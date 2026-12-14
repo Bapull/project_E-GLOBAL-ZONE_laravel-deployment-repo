@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\SerializesDates;
 use Database\Factories\ForeignerStudentContactFactory;
+use Exception;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
@@ -40,10 +41,9 @@ class Student_foreigners_contact extends Model
     public function store_std_for_contact(
         array $std_for_contact_data
     ): ?self {
-        $std_for_contact = null;
         try {
             $std_for_contact = self::create($std_for_contact_data);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return null;
         }
 
@@ -55,7 +55,7 @@ class Student_foreigners_contact extends Model
     ): bool {
         try {
             $std_for_contact->delete();
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
 

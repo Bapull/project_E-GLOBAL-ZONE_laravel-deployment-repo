@@ -25,14 +25,14 @@ class AppServiceProvider extends ServiceProvider
         Passport::personalAccessTokensExpireIn(now()->addDay());
 
         // 휴대폰 번호 확인
-        Validator::extend('phone_number', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('phone_number', function ($attribute, $value) {
             $regular_expression = '/^\d{3}-\d{3,4}-\d{4}$/i';
 
             return preg_match($regular_expression, $value);
         });
 
         // G-suite 계정 확인
-        Validator::extend('g_suite_mail', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('g_suite_mail', function ($attribute, $value) {
             if (! is_string($value) || ! str_contains($value, '@')) {
                 return false;
             }
@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // 카카오톡 아이디 확인
-        Validator::extend('kakao_id', function ($attribute, $value, $parameters, $validator) {
+        Validator::extend('kakao_id', function ($attribute, $value) {
             $regular_expression = '/^[A-Za-z0-9+]{4,15}$/';
 
             return preg_match($regular_expression, $value);

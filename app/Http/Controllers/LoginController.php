@@ -18,12 +18,9 @@ use Laravel\Socialite\Facades\Socialite;
 
 class LoginController extends Controller
 {
-    /**
-     * @var Authenticator
-     */
-    private $authenticator;
+    private Authenticator $authenticator;
 
-    private $initial_password;
+    private array $initial_password;
 
     public function __construct(Authenticator $authenticator)
     {
@@ -50,7 +47,6 @@ class LoginController extends Controller
             return null;
         }
 
-        $token = '';
         $is_login_init_password = $this->initial_password[$credentials[2]] === $credentials[1];
         $token = $user->createToken(ucfirst($credentials[2]).' Token')->accessToken;
 
@@ -91,7 +87,6 @@ class LoginController extends Controller
         // -->>
 
         $provider = $request->input('provider');
-        $uri = '';
 
         if ($provider === 'admins') {
             $uri = Config::get('constants.uri.admin');
@@ -173,9 +168,9 @@ class LoginController extends Controller
                 return response()->json([
                     'message' => $std_kor_info['std_kor_name'].Config::get('constants.kor.login.log_in.success'),
                     'data' => $std_kor_info,
-                ], 200);
+                ]);
             }
-        } catch (Exception $e) {
+        } catch (Exception) {
             // 토큰이 만료 된 경우
             return response()->json([
                 'message' => Config::get('constants.kor.login.log_in.failure'),
@@ -215,7 +210,6 @@ class LoginController extends Controller
         // -->>
 
         $provider = $request->input('provider');
-        $uri = '';
 
         if ($provider === 'admins') {
             $uri = Config::get('constants.uri.admin');
@@ -400,7 +394,7 @@ class LoginController extends Controller
             $this->initial_password[$provider] === $password_confirmation;
         $is_password_confirm = $password === $password_confirmation;
 
-        $pattern = "/^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@$!%*#?&])[A-Za-z\d$@$!%*#?&]{8,}$/";
+        $pattern = "/^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*#?&])[A-Za-z\d$@!%*#?&]{8,}$/";
 
         $is_possible_password = preg_match($pattern, $password);
 

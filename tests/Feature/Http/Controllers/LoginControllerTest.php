@@ -17,15 +17,15 @@ class LoginControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const OLD_PASSWORD = 'old-password-1';
+    private const string OLD_PASSWORD = 'old-password-1';
 
-    private const NEW_PASSWORD = 'new-password-1';
+    private const string NEW_PASSWORD = 'new-password-1';
 
-    private const INITIAL_PASSWORD = 'initial-password-1';
+    private const string INITIAL_PASSWORD = 'initial-password-1';
 
-    private const FAILURE_ALERT = "비밀번호 변경을 실패하였습니다.\n다시 로그인해주세요.";
+    private const string FAILURE_ALERT = "비밀번호 변경을 실패하였습니다.\n다시 로그인해주세요.";
 
-    private const SUCCESS_ALERT = "비밀번호 변경을 성공하였습니다.\n다시 로그인해주세요.";
+    private const string SUCCESS_ALERT = "비밀번호 변경을 성공하였습니다.\n다시 로그인해주세요.";
 
     private static ?array $passportKeys = null;
 

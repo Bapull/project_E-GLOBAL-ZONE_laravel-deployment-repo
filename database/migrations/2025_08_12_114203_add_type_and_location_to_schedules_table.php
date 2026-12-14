@@ -8,10 +8,8 @@ class AddTypeAndLocationToSchedulesTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::table('schedules', function (Blueprint $table) {
             $table->string('sch_type')->default('online')->after('sch_end_date');
@@ -21,10 +19,8 @@ class AddTypeAndLocationToSchedulesTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::table('schedules', function (Blueprint $table) {
             $table->dropColumn('sch_type');

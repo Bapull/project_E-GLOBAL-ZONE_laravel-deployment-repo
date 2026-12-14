@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SerializesDates;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
 
@@ -13,7 +14,7 @@ class Student_korean extends Model
 {
     use Notifiable, SerializesDates;
 
-    protected $guard = 'korean';
+    protected string $guard = 'korean';
 
     /* 기본키 설정 */
     protected $primaryKey = 'std_kor_id';
@@ -28,10 +29,9 @@ class Student_korean extends Model
     public function store_std_kor_info(
         array $std_kor_data
     ): ?self {
-        $std_kor = null;
         try {
             $std_kor = self::create($std_kor_data);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return null;
         }
 

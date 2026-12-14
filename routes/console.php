@@ -18,7 +18,7 @@ Schedule::call(function (): void {
     $result_input_deadline = $setting_values['result_input_deadline'] ?? null;
 
     // <<-- 결과 지연 입력 횟수 카운팅
-    $start_date = date('Y-m-d', strtotime("-{$result_input_deadline} days"));
+    $start_date = date('Y-m-d', strtotime("-$result_input_deadline days"));
     $end_date = date('Y-m-d');
 
     $student_foreigners = ScheduleList::join('student_foreigners as for', 'schedules.sch_std_for', 'for.std_for_id')
@@ -63,7 +63,7 @@ Schedule::call(function (): void {
 
     // <<-- 예약 미승인 횟수 카운팅
     $reservation_due_period = $res_end_period - 1;
-    $reservation_due_date = date('Y-m-d', strtotime("-{$reservation_due_period} days"));
+    $reservation_due_date = date('Y-m-d', strtotime("-$reservation_due_period days"));
 
     //            $now_date = date("Y-m-d");
 

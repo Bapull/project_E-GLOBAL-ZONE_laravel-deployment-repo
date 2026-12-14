@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SerializesDates;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -13,7 +14,7 @@ class Admin extends Authenticatable implements OAuthenticatable
 {
     use HasApiTokens, Notifiable, SerializesDates;
 
-    protected $guard = 'admin';
+    protected string $guard = 'admin';
 
     protected $primaryKey = 'id';
 
@@ -37,7 +38,7 @@ class Admin extends Authenticatable implements OAuthenticatable
             $admin->update([
                 'remember_token' => $ran_token,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return 0;
         }
 
@@ -52,7 +53,6 @@ class Admin extends Authenticatable implements OAuthenticatable
         //        $ran_num = $request['ran_num'];
         //        $ran_token = substr($request['token'], $ran_num, 100);
 
-        $admin = self::where('std_for_id', $request['account']);
         //        $admin = self::where('std_for_id', $request['account'])
         //            ->where('remember_token', $ran_token);
 
@@ -60,7 +60,7 @@ class Admin extends Authenticatable implements OAuthenticatable
         //            return null;
         //        }
 
-        return $admin;
+        return self::where('std_for_id', $request['account']);
     }
 
     //    public function update_user_info(
@@ -89,7 +89,7 @@ class Admin extends Authenticatable implements OAuthenticatable
             //            $user->update([
             //                'password' => $hashed_password
             //            ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
 

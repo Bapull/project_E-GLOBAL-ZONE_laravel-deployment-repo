@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\Config;
 
 class WorkStudentForeignerController extends Controller
 {
-    private $schedule;
+    private Schedule $schedule;
 
-    private $work_std_for;
+    private Work_student_foreigner $work_std_for;
 
-    private $std_for;
+    private Student_foreigner $std_for;
 
     public function __construct()
     {
@@ -32,7 +32,6 @@ class WorkStudentForeignerController extends Controller
     public function work_std_for_registered_index_by_sect(
         Section $sect_id
     ): JsonResponse {
-        $work_std_for_list = null;
         $time = [
             'sect_start_date' => $sect_id['sect_start_date'],
             'sect_end_date' => $sect_id['sect_end_date'],
@@ -87,7 +86,7 @@ class WorkStudentForeignerController extends Controller
 
                 $work_std_for_id['is_schedules_inputed'] = $get_sect_by_sch_count > 0;
             }
-        } catch (Exception $e) {
+        } catch (Exception) {
             // <<-- 조회 실패
             $message = Config::get('constants.kor.work_std_for.index.failure');
 
@@ -153,7 +152,7 @@ class WorkStudentForeignerController extends Controller
                 $work_std_for_id['is_schedules_inputed'] = $get_sect_by_sch_count > 0;
             }
             // -->>
-        } catch (Exception $e) {
+        } catch (Exception) {
             // <<-- 조회 실패
             $message = Config::get('constants.kor.work_std_for.index.failure');
 
@@ -174,12 +173,11 @@ class WorkStudentForeignerController extends Controller
     public function work_std_for_not_registered_index_by_sect(
         Section $sect_id
     ): JsonResponse {
-        $not_work_std_for_list = null;
         try {
             $work_std_for_list = $this->work_std_for->get_sect_work_std_for_list_by_sect($sect_id);
             $work_std_for_id = $work_std_for_list->toArray();
             $not_work_std_for_list = $this->std_for->get_sect_not_work_std_for_list($work_std_for_id);
-        } catch (Exception $e) {
+        } catch (Exception) {
             $message = Config::get('constants.kor.not_work_std_for.index.failure');
 
             return self::response_json_error($message);
@@ -271,7 +269,7 @@ class WorkStudentForeignerController extends Controller
         array $time,
         ?object $work_std_for_list = null
     ) {
-        $is_no_data = ! (bool) $work_std_for_list;
+        $is_no_data = ! $work_std_for_list;
 
         if ($is_no_data) {
             return response()->json([
@@ -284,6 +282,6 @@ class WorkStudentForeignerController extends Controller
             'message' => $message,
             'data' => $work_std_for_list,
             'time' => $time,
-        ], 200);
+        ]);
     }
 }

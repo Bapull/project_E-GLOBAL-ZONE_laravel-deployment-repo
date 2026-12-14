@@ -6,16 +6,15 @@ use App\Models\Student_foreigner;
 use App\Models\Student_foreigners_contact;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class ForeignerController extends Controller
 {
-    private $std_for;
+    private Student_foreigner $std_for;
 
-    private $std_for_contact;
+    private Student_foreigners_contact $std_for_contact;
 
     public function __construct()
     {
@@ -25,8 +24,6 @@ class ForeignerController extends Controller
 
     /**
      * 특정 유학생 이름 또는 학번으로 정보 조회
-     *
-     * @return Response
      */
     public function search_std_for_data(Request $request): JsonResponse
     {
@@ -55,7 +52,7 @@ class ForeignerController extends Controller
 
         // 검색 후 조회된 데이터가 없을 경우
         if ($is_non_for_data) {
-            return self::response_json(Config::get('constants.kor.std_for.index.no_value'), 202);
+            return self::response_json(Config::get('constants.kor.std_for.index.no_value'));
         }
 
         return self::response_json(Config::get('constants.kor.std_for.index.success'), 200, $std_foreigners);
@@ -204,8 +201,6 @@ class ForeignerController extends Controller
 
     /**
      * 유학생 비밀번호 초기화
-     *
-     * @return Response
      */
     public function updateAccount(?Student_foreigner $std_for_id, Request $request): JsonResponse
     {

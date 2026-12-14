@@ -11,7 +11,7 @@ class AddCorsHeaders
     /**
      * Laravel 6 의 bootstrap/app.php 가 모든 응답에 붙이던 CORS 헤더.
      */
-    private const CORS_HEADERS = [
+    private const array CORS_HEADERS = [
         'Access-Control-Allow-Origin' => '*',
         'Access-Control-Allow-Methods' => '*',
         'Access-Control-Allow-Headers' => '*',

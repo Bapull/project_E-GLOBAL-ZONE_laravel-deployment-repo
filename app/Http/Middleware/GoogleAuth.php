@@ -10,23 +10,22 @@ use Laravel\Socialite\Facades\Socialite;
 
 class GoogleAuth
 {
-    private const _AUTH_FAILURE = '유효시간이 만료되거나, 다른 기기에서 로그인하여 로그아웃 되었습니다.';
+    private const string _AUTH_FAILURE = '유효시간이 만료되거나, 다른 기기에서 로그인하여 로그아웃 되었습니다.';
 
-    private const _AUTH_NO_PERMISSION = '관리자 승인 후 서비스 이용이 가능합니다.';
+    private const string _AUTH_NO_PERMISSION = '관리자 승인 후 서비스 이용이 가능합니다.';
 
-    private const _ACCESS_FAILURE = '회원 가입 후 이용 가능합니다.';
+    private const string _ACCESS_FAILURE = '회원 가입 후 이용 가능합니다.';
 
-    private const _ACCESS_ERROR = '잘못된 접근입니다.';
+    private const string _ACCESS_ERROR = '잘못된 접근입니다.';
 
-    private const _STD_KOR_RGS_MAIL_FAILURE = 'G - Suite 계정만 접속 가능합니다.';
+    private const string _STD_KOR_RGS_MAIL_FAILURE = 'G - Suite 계정만 접속 가능합니다.';
 
     /**
      * Handle an incoming request.
      *
-     * @param  Request  $request
      * @return mixed
      */
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next)
     {
         $header_token = $request->header('Authorization');
 
@@ -62,7 +61,7 @@ class GoogleAuth
             }
 
             $request['std_kor_info'] = $std_kor_info;
-        } catch (Exception $e) {
+        } catch (Exception) {
             // 토큰이 만료 된 경우
             return response()->json([
                 'message' => self::_AUTH_FAILURE,

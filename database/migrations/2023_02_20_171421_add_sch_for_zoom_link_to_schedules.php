@@ -8,10 +8,8 @@ class AddSchForZoomLinkToSchedules extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::table('schedules', function (Blueprint $table) {
             $table->string('sch_for_zoom_link')->default('')->nullable();
@@ -20,10 +18,8 @@ class AddSchForZoomLinkToSchedules extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::table('schedules', function (Blueprint $table) {
             $table->dropColumn('sch_for_zoom_link');

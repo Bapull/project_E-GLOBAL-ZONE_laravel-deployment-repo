@@ -14,7 +14,7 @@ class GoogleAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const AUTHORIZATION = ['Authorization' => 'Bearer google-access-token'];
+    private const array AUTHORIZATION = ['Authorization' => 'Bearer google-access-token'];
 
     public function test_returns_ok_for_approved_g_suite_member(): void
     {

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Http\Controllers\Controller;
 use App\Models\Concerns\SerializesDates;
 use Database\Factories\ForeignerStudentFactory;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,7 +24,7 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SerializesDates;
 
-    protected $guard = 'foreigner';
+    protected string $guard = 'foreigner';
 
     /* 기본키 설정 */
     protected $primaryKey = 'std_for_id';
@@ -77,7 +78,7 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
             $admin->update([
                 'remember_token' => $ran_token,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return 0;
         }
 
@@ -92,7 +93,6 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
         //        $ran_num = $request['ran_num'];
         //        $ran_token = substr($request['token'], $ran_num, 100);
 
-        $admin = self::where('std_for_id', $request['account']);
         //        $admin = self::where('std_for_id', $request['account'])
         //            ->where('remember_token', $ran_token);
 
@@ -100,7 +100,7 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
         //            return null;
         //        }
 
-        return $admin;
+        return self::where('std_for_id', $request['account']);
     }
 
     //    public function update_user_info(
@@ -130,7 +130,7 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
             //            $user->update([
             //                'password' => $hashed_password
             //            ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
 
@@ -163,7 +163,6 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
     public function get_std_for_contacts(
         array $std_for_list
     ): JsonResponse {
-        $data_std_for = null;
         $select_column = [
             'student_foreigners.std_for_id',
             'student_foreigners.std_for_name',
@@ -208,10 +207,9 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
     public function store_std_for_info(
         array $std_for_data
     ): ?self {
-        $std_for = null;
         try {
             $std_for = self::create($std_for_data);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return null;
         }
 
@@ -223,7 +221,7 @@ class Student_foreigner extends Authenticatable implements OAuthenticatable
     ): bool {
         try {
             $std_for->delete();
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
 

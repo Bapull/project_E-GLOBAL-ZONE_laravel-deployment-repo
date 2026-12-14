@@ -26,9 +26,7 @@ class SchedulesResultImg extends Model
      */
     public function get_img($img_name)
     {
-        $img_url = 'http://'.request()->getHttpHost().Storage::url('public/'.$img_name);       /* 이미지 URL */
-
-        return $img_url;
+        return 'http://'.request()->getHttpHost().Storage::url('public/'.$img_name);       /* 이미지 URL */
     }
 
     public function get_base64_img($img_name)

@@ -8,10 +8,8 @@ class CreateSectionsTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::create('sections', function (Blueprint $table) {
             $table->bigIncrements('sect_id');
@@ -23,10 +21,8 @@ class CreateSectionsTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('sections');
     }

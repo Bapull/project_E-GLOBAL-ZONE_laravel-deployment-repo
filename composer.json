@@ -14,9 +14,11 @@
         "laravel/passport": "^13.0",
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
-        "rap2hpoutre/fast-excel": "^5.18"
+        "rap2hpoutre/fast-excel": "^5.18",
+        "ext-pdo": "*"
     },
     "require-dev": {
+        "ext-openssl": "*",
         "fakerphp/faker": "^1.23",
         "laravel/boost": "^2.2",
         "laravel/pail": "^1.2.5",

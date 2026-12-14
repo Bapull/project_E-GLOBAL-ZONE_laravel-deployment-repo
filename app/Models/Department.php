@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Controllers\Controller;
 use App\Models\Concerns\SerializesDates;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Notifications\Notifiable;
@@ -29,10 +30,9 @@ class Department extends Model
     public function get_departments_list(
         bool $flag_make_json = true
     ): ?object {
-        $departments = null;
         try {
             $departments = self::all();
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $message = Config::get('constants.kor.dept.index.failure');
 
             return $flag_make_json ?
@@ -40,7 +40,7 @@ class Department extends Model
                 null;
         }
 
-        $is_dept_no_value = ! (bool) $departments->count();
+        $is_dept_no_value = ! $departments->count();
         if ($is_dept_no_value) {
             $message = Config::get('constants.kor.dept.index.no_value');
 
@@ -67,7 +67,7 @@ class Department extends Model
             $created_department = self::create([
                 'dept_name' => $new_dept_name,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $message = Config::get('constants.kor.dept.store.failure');
 
             return Controller::response_json_error($message);
@@ -90,7 +90,7 @@ class Department extends Model
             $department->update([
                 'dept_name' => $update_dept_name,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $message = Config::get('constants.kor.dept.update.failure');
 
             return Controller::response_json_error($message);
@@ -110,7 +110,7 @@ class Department extends Model
         try {
             $deleted_dept_name = $department['dept_name'];
             $department->delete();
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $message = $deleted_dept_name.Config::get('constants.kor.dept.destroy.failure');
 
             return Controller::response_json_error($message);

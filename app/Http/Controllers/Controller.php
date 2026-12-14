@@ -21,7 +21,7 @@ class Controller extends BaseController
         int $http_response_code = 202,
         ?object $data = null
     ): JsonResponse {
-        $is_no_data = ! (bool) $data;
+        $is_no_data = ! $data;
 
         if ($is_no_data) {
             return response()->json([
@@ -103,6 +103,6 @@ class Controller extends BaseController
 
     public static function custom_msg($language, $config_msg)
     {
-        return Config::get("constants.{$language}.{$config_msg}");
+        return Config::get("constants.$language.$config_msg");
     }
 }

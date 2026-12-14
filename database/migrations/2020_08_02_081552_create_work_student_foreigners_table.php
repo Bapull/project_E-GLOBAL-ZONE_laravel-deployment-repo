@@ -8,10 +8,8 @@ class CreateWorkStudentForeignersTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::create('work_student_foreigners', function (Blueprint $table) {
             $table->bigIncrements('work_list_id');
@@ -35,10 +33,8 @@ class CreateWorkStudentForeignersTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('work_student_foreigners');
     }

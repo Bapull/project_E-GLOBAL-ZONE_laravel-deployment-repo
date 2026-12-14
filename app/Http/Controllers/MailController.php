@@ -3,23 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Admin;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\View\Factory;
+use Exception;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\View\View;
 
 class MailController extends Controller
 {
-    private const _MAIL_SEND_SUCCESS = '비밀번호 초기화 메일을 전송하였습니다.';
+    private const string _MAIL_SEND_SUCCESS = '비밀번호 초기화 메일을 전송하였습니다.';
 
-    private const _MAIL_SEND_FAILURE = '비밀번호 초기화 메일 전송을 실패하였습니다.';
+    private const string _MAIL_SEND_FAILURE = '비밀번호 초기화 메일 전송을 실패하였습니다.';
 
-    private const _EFFECTIVE_TIME = 1;
+    private const int _EFFECTIVE_TIME = 1;
 
-    private const _DATETIME_FORMAT = 'Y-m-d H:i:s';
+    private const string _DATETIME_FORMAT = 'Y-m-d H:i:s';
 
     /**
      * 관리자 비밀번호 이메일 초기화 요청
@@ -30,7 +29,7 @@ class MailController extends Controller
         $admin = Admin::where('id', 1);
         $data = [
             'reset_request_time' => date(self::_DATETIME_FORMAT),
-            'reset_expire_time' => date(self::_DATETIME_FORMAT, strtotime("+{$effective_time} minutes")),
+            'reset_expire_time' => date(self::_DATETIME_FORMAT, strtotime("+$effective_time minutes")),
             'effective_time' => $effective_time,
             'request_url' => Config::get('constants.uri.reset'),
         ];
@@ -50,8 +49,8 @@ class MailController extends Controller
                 $message->to($mail_to_address)
                     ->subject('E Global Zone 관리자 비밀번호 초기화');
             });
-        } catch (\Exception $e) {
-            return self::response_json(self::_MAIL_SEND_FAILURE, 202);
+        } catch (Exception) {
+            return self::response_json(self::_MAIL_SEND_FAILURE);
         }
 
         return self::response_json(self::_MAIL_SEND_SUCCESS, 200);
@@ -60,7 +59,7 @@ class MailController extends Controller
     /**
      * * 관리자 비밀번호 이메일 초기화 실행
      *
-     * @return Application|Factory|View
+     * @return View
      */
     public function run_reset()
     {

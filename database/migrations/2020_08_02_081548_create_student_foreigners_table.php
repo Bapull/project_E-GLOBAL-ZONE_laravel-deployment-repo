@@ -8,10 +8,8 @@ class CreateStudentForeignersTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::create('student_foreigners', function (Blueprint $table) {
             $table->unsignedBigInteger('std_for_id');
@@ -39,10 +37,8 @@ class CreateStudentForeignersTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('student_foreigners');
     }

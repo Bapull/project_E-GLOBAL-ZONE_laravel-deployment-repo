@@ -14,17 +14,16 @@ use Illuminate\Support\Facades\Config;
  * @method static select(array $lookup_columns)
  * @method static create(array $array)
  * @method static whereIn(string $lookup_column, array $lookup_data)
- * @method static whereDate(string $lookup_column, string $operator, false|string $lookup_date)
- * @method static join(string $parent_table, string $parent_table_column, string $child_table_column)*@method static select(string$string, string$string1, string$string2, string$string3, string$string4, string$string5, string$string6, string$string7, string$string8)
+ * @method static join(string $parent_table, string $parent_table_column, string $child_table_column)
  * @method static where(string $string, $sch_id)
  */
 class Reservation extends Model
 {
     use Notifiable, SerializesDates;
 
-    private const _STD_KOR_RES_INDEX_SUCCESS = '예약한 스케줄 조회에 성공하였습니다. ';
+    private const string _STD_KOR_RES_INDEX_SUCCESS = '예약한 스케줄 조회에 성공하였습니다. ';
 
-    private const _STD_KOR_RES_INDEX_NO_DATE = '예약된 스케줄이 없습니다.';
+    private const string _STD_KOR_RES_INDEX_NO_DATE = '예약된 스케줄이 없습니다.';
 
     /* 기본키 설정 */
     protected $primaryKey = 'res_id';
@@ -81,7 +80,7 @@ class Reservation extends Model
             'for.std_for_id', 'std_for_zoom_id', 'sch_for_zoom_pw', 'sch_for_zoom_link',
         ];
 
-        $result =
+        return
             self::select($lookup_columns)
                 ->join('schedules as sch', 'sch.sch_id', 'reservations.res_sch')
                 ->join('student_foreigners as for', 'for.std_for_id', 'sch.sch_std_for')
@@ -90,8 +89,6 @@ class Reservation extends Model
                 ->where('reservations.res_std_kor', $std_kor_id)
                 ->whereDate('sch.sch_start_date', date('Y-m-d', strtotime($search_date)))
                 ->get();
-
-        return $result;
     }
 
     /**
@@ -130,7 +127,7 @@ class Reservation extends Model
         $is_std_kor_res_no_date = $result->count();
 
         if (! $is_std_kor_res_no_date) {
-            return Controller::response_json(Config::get('constants.kor.reservation.kor_index.no_value'), 202);
+            return Controller::response_json(Config::get('constants.kor.reservation.kor_index.no_value'));
         }
 
         $message_template = Config::get('constants.kor.reservation.kor_index.success');
@@ -140,12 +137,10 @@ class Reservation extends Model
 
     /**
      * 스케줄에 대한 한국인 학생의 예약 승인, 출석 결과 업데이트
-     *
-     * @param  array  $update_std_kor_id_list
      */
     public function update_std_kor_res(
         Schedule $schedule,
-        $update_std_kor_id_list,
+        array $update_std_kor_id_list,
         string $update_column,
         bool $update_state
     ): void {
@@ -161,9 +156,6 @@ class Reservation extends Model
 
     /**
      * 스케줄에 대한 한국인 학생의 중복 예약 검색
-     *
-     * @param  string  $update_column
-     * @param  bool  $update_state
      */
     public function check_already_res(
         int $schedule_id,

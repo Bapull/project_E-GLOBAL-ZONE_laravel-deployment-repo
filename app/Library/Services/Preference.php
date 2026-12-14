@@ -8,6 +8,6 @@ class Preference
 {
     public function getPreference()
     {
-        return Setting::orderBy('setting_date', 'DESC')->get()->first();
+        return Setting::orderByDesc('setting_date')->get()->first();
     }
 }

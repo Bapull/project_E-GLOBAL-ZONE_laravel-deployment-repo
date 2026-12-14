@@ -15,7 +15,7 @@ class PreferenceProvider extends ServiceProvider
     public function register()
     {
         // register Method
-        $this->app->bind('App\Library\Services\Preference', function ($app) {
+        $this->app->bind('App\Library\Services\Preference', function () {
             return new Preference;
         });
     }

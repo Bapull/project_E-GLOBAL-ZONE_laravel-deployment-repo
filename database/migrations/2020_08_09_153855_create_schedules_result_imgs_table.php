@@ -8,10 +8,8 @@ class CreateSchedulesResultImgsTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::create('schedules_result_imgs', function (Blueprint $table) {
             $table->unsignedBigInteger('sch_id');
@@ -30,10 +28,8 @@ class CreateSchedulesResultImgsTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('schedules_result_imgs');
     }

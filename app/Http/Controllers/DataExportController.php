@@ -34,10 +34,12 @@ class DataExportController extends Controller
 
         $excel->export($file_path, $callback);
 
+        // 개인정보 파일이므로 공유 캐시 저장 차단
         return response()->file($file_path, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => 'attachment; filename="'.basename($name).'"',
-        ])->deleteFileAfterSend();
+            'Cache-Control' => 'max-age=0',
+        ])->setPrivate()->deleteFileAfterSend();
     }
 
     public function export_dept(Request $request)
@@ -59,7 +61,7 @@ class DataExportController extends Controller
                     '계열/학과 이름' => $departments->dept_name,
                 ];
             });
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -95,7 +97,7 @@ class DataExportController extends Controller
 
         try {
             return $this->download_xlsx(new FastExcel($std_kor_list), $name);
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -133,7 +135,7 @@ class DataExportController extends Controller
 
         try {
             return $this->download_xlsx(new FastExcel($std_for_list), $name);
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -172,7 +174,7 @@ class DataExportController extends Controller
 
         try {
             return $this->download_xlsx(new FastExcel($work_std_for_list), $name);
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -238,7 +240,7 @@ class DataExportController extends Controller
 
         try {
             return $this->download_xlsx(new FastExcel($sch_list), $name);
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -304,7 +306,7 @@ class DataExportController extends Controller
 
         try {
             return $this->download_xlsx(new FastExcel($res_list), $name);
-        } catch (OpenSpoutException $e) {
+        } catch (OpenSpoutException) {
             return $this->get_download_error();
         }
     }
@@ -320,16 +322,16 @@ class DataExportController extends Controller
         // -->>
 
         $sect_name = $sect_id['sect_name'];
-        $file_name = "{$sect_name}.zip";
+        $file_name = "$sect_name.zip";
         $dir_name = str_replace(' ', "\ ", $sect_name);
         $zip_info = [
             'dir' => '../storage/app/public',
-            'create_file_name' => "{$dir_name}.zip",
-            'target' => "./{$dir_name}/*",
+            'create_file_name' => "$dir_name.zip",
+            'target' => "./$dir_name/*",
         ];
 
         $command = "cd {$zip_info['dir']} && zip {$zip_info['create_file_name']} {$zip_info['target']}";
-        exec($command, $output, $return_var);
+        exec($command);
 
         $storage = Storage::disk('zip');
         $is_file_exists = $storage->exists($file_name);
@@ -338,6 +340,6 @@ class DataExportController extends Controller
             return $storage->download($file_name);
         }
 
-        return self::response_json_error("{$sect_name} 결과 사진 저장에 실패하였습니다.");
+        return self::response_json_error("$sect_name 결과 사진 저장에 실패하였습니다.");
     }
 }

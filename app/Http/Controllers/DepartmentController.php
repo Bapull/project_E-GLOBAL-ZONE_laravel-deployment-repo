@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Config;
 
 class DepartmentController extends Controller
 {
-    private $department;
+    private Department $department;
 
     public function __construct()
     {

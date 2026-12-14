@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Controllers\Controller;
 use App\Models\Concerns\SerializesDates;
+use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -73,7 +74,7 @@ class Work_student_foreigner extends Model
     ): JsonResponse {
         try {
             $work_std_for->delete();
-        } catch (\Exception $e) {
+        } catch (Exception) {
             $message = Config::get('constants.kor.work_std_for.destroy.failure');
 
             return Controller::response_json_error($message);

@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Storage;
 
 class NoticeController extends Controller
 {
-    private $notice_img;
+    private Notices_img $notice_img;
 
-    private $result_img;
+    private SchedulesResultImg $result_img;
 
     public function __construct()
     {
@@ -89,7 +89,7 @@ class NoticeController extends Controller
         }
 
         $notices = Notice::where('noti_url', $request->input('noti_url'))
-            ->orderBy('created_at', 'DESC')
+            ->orderByDesc('created_at')
             ->paginate($request->input('num_of_notice'));
 
         return self::response_json('공지사항 조회에 성공하였습니다.', 201, self::paginator_to_response_data($notices, [
@@ -99,13 +99,11 @@ class NoticeController extends Controller
 
     /**
      * 전체 - 공지사항 게시글 사진 불러오기
-     *
-     * @param  Notice  $notice
      */
     public function index_imgs(Notice $noti_id): JsonResponse
     {
         // 조회수 증가
-        $noti_id->increment('noti_views', 1);
+        $noti_id->increment('noti_views');
 
         $imgs = $this->notice_img->get_imgs($noti_id);
 

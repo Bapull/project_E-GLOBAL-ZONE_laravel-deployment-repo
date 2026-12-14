@@ -8,10 +8,8 @@ class CreateRestrictedStudentKoreansTable extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * @return void
      */
-    public function up()
+    public function up(): void
     {
         Schema::create('restricted_student_koreans', function (Blueprint $table) {
             $table->bigIncrements('restrict_id');
@@ -32,10 +30,8 @@ class CreateRestrictedStudentKoreansTable extends Migration
 
     /**
      * Reverse the migrations.
-     *
-     * @return void
      */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('restricted_student_koreans');
     }

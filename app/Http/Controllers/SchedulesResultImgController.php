@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 class SchedulesResultImgController extends Controller
 {
-    private $resultImage;
+    private SchedulesResultImg $resultImage;
 
     public function __construct()
     {
@@ -27,7 +27,7 @@ class SchedulesResultImgController extends Controller
         string $folder_name
     ): string {
         $extension = $upload_img_file->extension();                                        /* 확장자 얻기 */
-        $storage_path = "{$folder_name}/{$img_file_name}.{$extension}";
+        $storage_path = "$folder_name/$img_file_name.$extension";
 
         Storage::putFileAs('public', $upload_img_file, $storage_path);                     /* 파일 저장 후 경로 반환 */
 
@@ -43,8 +43,8 @@ class SchedulesResultImgController extends Controller
         // 파일 이름 규칙 정의.
         $sch_id = $schedule['sch_id'];
         $std_for_id = $schedule['sch_std_for'];
-        $file_name_start = date("Ymd-{$std_for_id}-Hi_\S", strtotime($schedule['sch_start_date']));
-        $file_name_end = date("Ymd-{$std_for_id}-Hi_\E", strtotime($schedule['sch_end_date']));
+        $file_name_start = date("Ymd-$std_for_id-Hi_\S", strtotime($schedule['sch_start_date']));
+        $file_name_end = date("Ymd-$std_for_id-Hi_\E", strtotime($schedule['sch_end_date']));
         $sect_name = Section::find($schedule['sch_sect'])['sect_name'] ?? '';
 
         // 로컬 스토리지에 이미지 파일 저장 -> 경로 반환 -> DB 에 이미지 파일 경로 저장
@@ -57,7 +57,7 @@ class SchedulesResultImgController extends Controller
         } catch (QueryException $queryException) {
             switch ($queryException->getCode()) {
                 case 23000:
-                    return self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'), 202);
+                    return self::response_json(self::custom_msg($language, 'reservation.for_input_result.completed'));
                 default:
                     return self::response_json(self::custom_msg($language, 'reservation.for_input_result.failure'), 422);
             }
@@ -88,7 +88,7 @@ class SchedulesResultImgController extends Controller
                 'start_img' => $this->resultImage->get_base64_img($sch_id['start_img_url']),
                 'end_img' => $this->resultImage->get_base64_img($sch_id['end_img_url']),
             ];
-        } catch (Exception $e) {
+        } catch (Exception) {
             return self::response_json_error(Config::get('constants.kor.result_img.index.failure'));
         }
 

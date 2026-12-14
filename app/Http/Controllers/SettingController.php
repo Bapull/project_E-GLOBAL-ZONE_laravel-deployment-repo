@@ -6,14 +6,14 @@ use App\Models\Restricted_student_korean;
 use App\Models\Setting;
 use App\Models\Student_foreigner;
 use App\Models\Student_korean;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Validator;
 
 class SettingController extends Controller
 {
-    private $restrict;
+    private Restricted_student_korean $restrict;
 
     public function __construct()
     {
@@ -23,11 +23,11 @@ class SettingController extends Controller
     /**
      * 등록된 환경변수 조회
      *
-     * @return Response
+     * @return JsonResponse
      */
     public function index()
     {
-        $setting_data = Setting::orderBy('setting_date', 'DESC')->get()->first();
+        $setting_data = Setting::orderByDesc('setting_date')->get()->first();
 
         return self::response_json(Config::get('constants.kor.setting.index.success'), 200, $setting_data);
     }
@@ -35,7 +35,7 @@ class SettingController extends Controller
     /**
      * 환경변수 저장
      *
-     * @return Response
+     * @return JsonResponse
      */
     public function store(Request $request)
     {
@@ -125,5 +125,7 @@ class SettingController extends Controller
             $std_kor->update($std_kor_reset_colums);
             // -->>
         }
+
+        return null;
     }
 }

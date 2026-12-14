@@ -24,6 +24,17 @@ class DataExportControllerTest extends TestCase
         $response->assertHeader('Content-Disposition', 'attachment; filename="계열, 학과 목록.xlsx"');
     }
 
+    public function test_department_export_is_not_cacheable_by_shared_caches(): void
+    {
+        $this->createAdminAndDepartment();
+
+        $response = $this->actingAs(Admin::query()->findOrFail(1), 'admin')
+            ->get('/api/admin/export/department?guard=admin');
+
+        $response->assertOk();
+        $response->assertHeader('Cache-Control', 'max-age=0, private');
+    }
+
     private function createAdminAndDepartment(): void
     {
         DB::table('departments')->insert([
